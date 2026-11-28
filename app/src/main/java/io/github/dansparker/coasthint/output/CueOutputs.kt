@@ -6,6 +6,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import io.github.dansparker.coasthint.core.Assessment
+import io.github.dansparker.coasthint.settings.CueSound
 import io.github.dansparker.coasthint.settings.OutputSettings
 
 /** Two short pulses. */
@@ -25,25 +26,33 @@ class VibrationCueOutput(context: Context) : CueOutput {
     }
 }
 
-/** Combines tone, speech and vibration as configured in [OutputSettings]. */
+/**
+ * Gives a cue as configured in [OutputSettings]: tone or speech, optionally with vibration.
+ * If speech is chosen but no German voice is available, the tone is played instead.
+ */
 class CueOutputs(private val context: Context) : CueOutput {
     private val tone = ToneCueOutput(context)
     private val vibration = VibrationCueOutput(context)
 
-    // Only bound once speech is enabled; created right then so the first cue need not wait for it.
+    // Only bound once speech is chosen; created right then so the first cue need not wait for it.
     private var speech: SpeechCueOutput? = null
 
     var settings = OutputSettings()
         set(value) {
             field = value
-            if (value.speech && speech == null) speech = SpeechCueOutput(context)
+            if (value.sound == CueSound.SPEECH && speech == null) speech = SpeechCueOutput(context)
         }
 
     override suspend fun announce(cue: Assessment) {
         val s = settings
         if (s.vibration) vibration.announce(cue)
-        if (s.tone) tone.announce(cue)
-        if (s.speech) speech?.announce(cue)
+        when (s.sound) {
+            CueSound.TONE -> tone.announce(cue)
+            CueSound.SPEECH -> {
+                val spoken = speech?.let { it.speak(it.text(cue)) } ?: false
+                if (!spoken) tone.announce(cue)
+            }
+        }
     }
 
     fun shutdown() {

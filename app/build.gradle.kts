@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Renders the Compose screens on the JVM for screenshots (./gradlew :app:recordPaparazziDebug).
+    alias(libs.plugins.paparazzi)
 }
 
 android {
@@ -62,4 +64,6 @@ dependencies {
     // Real org.json for unit tests; android.jar only has stubs.
     testImplementation(libs.org.json)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Paparazzi screenshot tests use JUnit 4.
+    testRuntimeOnly(libs.junit.vintage.engine)
 }

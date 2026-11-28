@@ -26,7 +26,7 @@ Einstellungen sind nur im Stand (unter 5 km/h) änderbar.
 
 ## Bauen
 
-Voraussetzungen: JDK 17+, Android SDK (API 37).
+Voraussetzungen: JDK 21+, Android SDK (API 37).
 
 ```bash
 ./gradlew assembleDebug testDebugUnitTest

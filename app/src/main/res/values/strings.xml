@@ -12,7 +12,7 @@
     <string name="service_stopped">Hinweise aus</string>
     <string name="action_start">Starten</string>
     <string name="action_stop">Beenden</string>
-    <string name="action_test_tone">Testton</string>
+    <string name="action_test_cue">Hinweis testen</string>
     <string name="permission_location_denied">Ohne Standortzugriff kann CoastHint die Geschwindigkeit nicht messen.</string>
 
     <string name="event_turn">Abbiegung</string>
@@ -97,15 +97,17 @@
     <string name="settings_slight_enabled">Auch bei leichten Abbiegungen</string>
     <string name="settings_target_slight">Leichte Abbiegung</string>
     <string name="settings_section_output">Ausgabe</string>
-    <string name="settings_tone">Ton</string>
+    <string name="settings_cue_sound">Hinweis als</string>
+    <string name="settings_tone">Kurzer Ton</string>
     <string name="settings_speech">Sprachansage</string>
+    <string name="settings_speech_hint">Braucht eine deutsche Stimme in der Sprachausgabe des Handys. Fehlt sie, kommt stattdessen der Ton.</string>
     <string name="settings_vibration">Vibration</string>
     <string name="settings_section_data">Daten</string>
     <string name="settings_trip_log">Fahrt-Log (CSV) aufzeichnen</string>
     <string name="settings_overpass">Overpass-Server</string>
     <string name="settings_save">Übernehmen</string>
 
-    <string name="calibration_intro">Im Gang vom Gas gehen (Schub) bzw. auskuppeln (Segeln), Start drücken, ausrollen lassen und Stopp drücken. Mindestens 5 Sekunden und 7 km/h Geschwindigkeitsabnahme. Am besten von einer mitfahrenden Person bedienen lassen oder vorher an sicherer Stelle starten.</string>
+    <string name="calibration_intro">Im Gang vom Gas gehen (Schub) bzw. auskuppeln (Segeln), Start drücken, ausrollen lassen und Stopp drücken. Mindestens 5 Sekunden und 7 km⁠/⁠h Geschwindigkeitsabnahme. Am besten von einer mitfahrenden Person bedienen lassen oder vorher an sicherer Stelle starten.</string>
     <string name="calibration_mode">Gemessen wird für: %1$s</string>
     <string name="calibration_needs_service">Zum Messen zuerst die Hinweise starten (GPS wird gebraucht).</string>
     <string name="calibration_start">Start</string>

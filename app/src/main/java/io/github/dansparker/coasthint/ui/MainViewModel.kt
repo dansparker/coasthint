@@ -9,12 +9,16 @@ import androidx.lifecycle.viewModelScope
 import io.github.dansparker.coasthint.R
 import io.github.dansparker.coasthint.core.CoastMode
 import io.github.dansparker.coasthint.log.TripLogger
-import io.github.dansparker.coasthint.output.ToneCueOutput
+import io.github.dansparker.coasthint.core.Assessment
+import io.github.dansparker.coasthint.core.TurnType
+import io.github.dansparker.coasthint.core.UpcomingEvent
+import io.github.dansparker.coasthint.output.CueOutputs
 import io.github.dansparker.coasthint.roaddb.RoadDbException
 import io.github.dansparker.coasthint.service.CoastHintRuntime
 import io.github.dansparker.coasthint.service.CoastHintService
 import io.github.dansparker.coasthint.service.LiveState
 import io.github.dansparker.coasthint.settings.AppSettings
+import io.github.dansparker.coasthint.settings.OutputSettings
 import io.github.dansparker.coasthint.settings.SettingsRepository
 import io.github.dansparker.coasthint.speedlimit.OfflineRoads
 import kotlinx.coroutines.Dispatchers
@@ -36,14 +40,22 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val _trips = MutableStateFlow<List<File>>(emptyList())
     val trips: StateFlow<List<File>> = _trips.asStateFlow()
 
-    private val tone = ToneCueOutput(app)
+    private val testOutput = CueOutputs(app)
 
     fun start() = CoastHintService.start(app)
 
     fun stop() = CoastHintService.stop(app)
 
-    fun playTestTone() {
-        viewModelScope.launch { tone.playChime() }
+    /** Plays a sample cue ("Kurve in 400 Metern") the way it is currently configured. */
+    fun playTestCue() {
+        viewModelScope.launch {
+            testOutput.settings = settings.value?.output ?: OutputSettings()
+            testOutput.announce(SAMPLE_CUE)
+        }
+    }
+
+    override fun onCleared() {
+        testOutput.shutdown()
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
@@ -105,5 +117,15 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             .putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_SUBJECT, file.name)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    private companion object {
+        val SAMPLE_CUE = Assessment(
+            event = UpcomingEvent.Maneuver(id = "test", distanceM = 400.0, turnType = TurnType.TR),
+            targetSpeedMps = 7.0,
+            coastDistanceM = 370.0,
+            triggerDistanceM = 400.0,
+            relevant = true,
+        )
     }
 }

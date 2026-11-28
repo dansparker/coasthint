@@ -8,9 +8,17 @@ import io.github.dansparker.coasthint.speedlimit.OverpassClient
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitSource
 import java.util.Locale
 
+/** How a cue sounds. */
+enum class CueSound {
+    /** Two short descending tones. */
+    TONE,
+
+    /** Spoken, e.g. "Gas weg – Kurve in 400 Metern". */
+    SPEECH,
+}
+
 data class OutputSettings(
-    val tone: Boolean = true,
-    val speech: Boolean = false,
+    val sound: CueSound = CueSound.TONE,
     val vibration: Boolean = false,
 )
 

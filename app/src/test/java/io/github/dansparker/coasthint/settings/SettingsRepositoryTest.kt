@@ -2,6 +2,7 @@ package io.github.dansparker.coasthint.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -49,7 +50,7 @@ class SettingsRepositoryTest {
             slightTurnTargetKmh = 65.0,
             roundaboutTargetKmh = 35.0,
         ),
-        output = OutputSettings(tone = false, speech = true, vibration = true),
+        output = OutputSettings(sound = CueSound.SPEECH, vibration = true),
         speedLimitSource = SpeedLimitSource.OFFLINE,
         overpassServer = "https://overpass.example.org/api/interpreter",
         tripLogEnabled = false,
@@ -100,16 +101,49 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `old tone and speech switches are taken over`() = runTest {
+        suspend fun soundFrom(tone: Boolean?, speech: Boolean?): CueSound {
+            val store = MemoryStore()
+            store.edit { p ->
+                tone?.let { p[booleanPreferencesKey("output_tone")] = it }
+                speech?.let { p[booleanPreferencesKey("output_speech")] = it }
+            }
+            return SettingsRepository(store).settings.first().output.sound
+        }
+        assertEquals(CueSound.SPEECH, soundFrom(tone = false, speech = true))
+        assertEquals(CueSound.TONE, soundFrom(tone = true, speech = true))
+        assertEquals(CueSound.TONE, soundFrom(tone = true, speech = false))
+        assertEquals(CueSound.TONE, soundFrom(tone = null, speech = null))
+    }
+
+    @Test
+    fun `saving replaces the old switches`() = runTest {
+        val store = MemoryStore()
+        store.edit { p ->
+            p[booleanPreferencesKey("output_tone")] = false
+            p[booleanPreferencesKey("output_speech")] = true
+        }
+        val repository = SettingsRepository(store)
+        repository.update { it.copy(output = it.output.copy(sound = CueSound.TONE)) }
+        assertEquals(CueSound.TONE, repository.settings.first().output.sound)
+        val stored = store.data.first()
+        assertNull(stored[booleanPreferencesKey("output_tone")])
+        assertNull(stored[booleanPreferencesKey("output_speech")])
+    }
+
+    @Test
     fun `unknown stored values fall back to defaults`() = runTest {
         val store = MemoryStore()
         store.edit {
             it[stringPreferencesKey("mode")] = "TURBO"
             it[stringPreferencesKey("speed_limit_source")] = "SATELLITE"
             it[stringPreferencesKey("overpass_server")] = "  "
+            it[stringPreferencesKey("output_sound")] = "TRUMPET"
         }
         val settings = SettingsRepository(store).settings.first()
         assertEquals(CoastMode.ENGINE_BRAKING, settings.coast.mode)
         assertEquals(SpeedLimitSource.AUTO, settings.speedLimitSource)
         assertEquals(AppSettings().overpassServer, settings.overpassServer)
+        assertEquals(CueSound.TONE, settings.output.sound)
     }
 }

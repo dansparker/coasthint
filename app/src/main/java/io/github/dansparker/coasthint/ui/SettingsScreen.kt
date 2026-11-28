@@ -24,6 +24,7 @@ import io.github.dansparker.coasthint.R
 import io.github.dansparker.coasthint.core.CoastMode
 import io.github.dansparker.coasthint.core.CoastSettings
 import io.github.dansparker.coasthint.settings.AppSettings
+import io.github.dansparker.coasthint.settings.CueSound
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitSource
 import java.util.Locale
 
@@ -118,11 +119,21 @@ fun SettingsScreen(
 
         Section(stringResource(R.string.settings_section_output))
         val output = settings.output
-        SwitchRow(stringResource(R.string.settings_tone), output.tone, enabled) { on ->
-            onUpdate { it.copy(output = it.output.copy(tone = on)) }
+        Text(stringResource(R.string.settings_cue_sound))
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            CueSound.entries.forEachIndexed { index, sound ->
+                SegmentedButton(
+                    selected = output.sound == sound,
+                    onClick = { onUpdate { it.copy(output = it.output.copy(sound = sound)) } },
+                    shape = SegmentedButtonDefaults.itemShape(index, CueSound.entries.size),
+                    enabled = enabled,
+                ) {
+                    Text(stringResource(if (sound == CueSound.TONE) R.string.settings_tone else R.string.settings_speech))
+                }
+            }
         }
-        SwitchRow(stringResource(R.string.settings_speech), output.speech, enabled) { on ->
-            onUpdate { it.copy(output = it.output.copy(speech = on)) }
+        if (output.sound == CueSound.SPEECH) {
+            Text(stringResource(R.string.settings_speech_hint), style = MaterialTheme.typography.bodySmall)
         }
         SwitchRow(stringResource(R.string.settings_vibration), output.vibration, enabled) { on ->
             onUpdate { it.copy(output = it.output.copy(vibration = on)) }

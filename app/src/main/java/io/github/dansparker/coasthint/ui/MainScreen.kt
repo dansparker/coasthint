@@ -34,7 +34,7 @@ import io.github.dansparker.coasthint.core.kmhToMps
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
 import io.github.dansparker.coasthint.service.LiveState
 
-private enum class Screen { STATUS, SETTINGS, CALIBRATION, TRIPS, OFFLINE, DEBUG }
+internal enum class Screen { STATUS, SETTINGS, CALIBRATION, TRIPS, OFFLINE, DEBUG }
 
 /** Settings may only be changed while (almost) standing still. */
 private val SETTINGS_LOCK_SPEED_MPS = kmhToMps(5.0)
@@ -78,7 +78,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
             permissionDenied = permissionDenied,
             onStart = requestStart,
             onStop = viewModel::stop,
-            onTestTone = viewModel::playTestTone,
+            onTestCue = viewModel::playTestCue,
             onNavigate = { screen = it },
         )
         Screen.SETTINGS -> if (current != null) {
@@ -120,12 +120,12 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
 }
 
 @Composable
-private fun StatusScreen(
+internal fun StatusScreen(
     state: LiveState,
     permissionDenied: Boolean,
     onStart: () -> Unit,
     onStop: () -> Unit,
-    onTestTone: () -> Unit,
+    onTestCue: () -> Unit,
     onNavigate: (Screen) -> Unit,
 ) {
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
@@ -151,7 +151,7 @@ private fun StatusScreen(
                 } else {
                     Button(onClick = onStart) { Text(stringResource(R.string.action_start)) }
                 }
-                OutlinedButton(onClick = onTestTone) { Text(stringResource(R.string.action_test_tone)) }
+                OutlinedButton(onClick = onTestCue) { Text(stringResource(R.string.action_test_cue)) }
             }
             OutlinedButton(onClick = { onNavigate(Screen.SETTINGS) }) { Text(stringResource(R.string.nav_settings)) }
             OutlinedButton(onClick = { onNavigate(Screen.CALIBRATION) }) { Text(stringResource(R.string.nav_calibration)) }
@@ -181,7 +181,7 @@ private fun StatusScreenPreview() {
             permissionDenied = false,
             onStart = {},
             onStop = {},
-            onTestTone = {},
+            onTestCue = {},
             onNavigate = {},
         )
     }

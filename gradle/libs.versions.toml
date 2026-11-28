@@ -13,6 +13,7 @@ junit = "5.14.4"
 orgJson = "20260814"
 androidxSqlite = "2.7.1"
 osmpbf = "1.8.0"
+paparazzi = "2.0.0-alpha05.1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -33,6 +34,7 @@ osmand-aidl = { module = "net.osmand:android-aidl-lib", version.ref = "osmandAid
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+junit-vintage-engine = { module = "org.junit.vintage:junit-vintage-engine" }
 org-json = { module = "org.json:json", version.ref = "orgJson" }
 androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSqlite" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidxSqlite" }
@@ -42,3 +44,4 @@ osmpbf = { module = "org.openstreetmap.pbf:osmpbf", version.ref = "osmpbf" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+paparazzi = { id = "app.cash.paparazzi", version.ref = "paparazzi" }

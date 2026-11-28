@@ -24,6 +24,12 @@ data class OfflineDataState(
     val error: String? = null,
 )
 
+/** "118" for large files, "0,5" for small ones, so a small region does not show as 0 MB. */
+internal fun megabytes(bytes: Long): String {
+    val mb = bytes / 1e6
+    return String.format(Locale.GERMAN, if (mb < 10) "%.1f" else "%.0f", mb)
+}
+
 @Composable
 fun OfflineDataScreen(
     state: OfflineDataState,
@@ -51,7 +57,7 @@ fun OfflineDataScreen(
                                 R.string.offline_entry,
                                 info.created.take(10),
                                 String.format(Locale.GERMAN, "%,d", info.wayCount),
-                                String.format(Locale.GERMAN, "%.0f", db.sizeBytes / 1e6),
+                                megabytes(db.sizeBytes),
                             ),
                             style = MaterialTheme.typography.bodySmall,
                         )

@@ -51,8 +51,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             roundaboutTargetKmh = p[TARGET_ROUNDABOUT] ?: d.roundaboutTargetKmh,
         )
         val output = OutputSettings(
-            tone = p[OUT_TONE] ?: true,
-            speech = p[OUT_SPEECH] ?: false,
+            sound = p[OUT_SOUND]?.let { runCatching { CueSound.valueOf(it) }.getOrNull() } ?: legacySound(p),
             vibration = p[OUT_VIBRATION] ?: false,
         )
         return AppSettings(
@@ -80,14 +79,19 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         c.sharpTurnTargetKmh?.let { p[TARGET_SHARP] = it }
         p[TARGET_SLIGHT] = c.slightTurnTargetKmh ?: 0.0
         c.roundaboutTargetKmh?.let { p[TARGET_ROUNDABOUT] = it }
-        p[OUT_TONE] = s.output.tone
-        p[OUT_SPEECH] = s.output.speech
+        p[OUT_SOUND] = s.output.sound.name
+        p.remove(LEGACY_OUT_TONE)
+        p.remove(LEGACY_OUT_SPEECH)
         p[OUT_VIBRATION] = s.output.vibration
         p[LIMIT_SOURCE] = s.speedLimitSource.name
         p[OVERPASS] = s.overpassServer.trim()
         p[TRIP_LOG] = s.tripLogEnabled
         CoastMode.entries.forEach { mode -> p[calibrationKey(mode)] = MeasurementCodec.encode(s.measurements(mode)) }
     }
+
+    /** Versions up to 0.1 stored tone and speech as two switches. */
+    private fun legacySound(p: Preferences): CueSound =
+        if (p[LEGACY_OUT_SPEECH] == true && p[LEGACY_OUT_TONE] == false) CueSound.SPEECH else CueSound.TONE
 
     private companion object {
         val MODE = stringPreferencesKey("mode")
@@ -101,8 +105,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val TARGET_SHARP = doublePreferencesKey("target_sharp_turn_kmh")
         val TARGET_SLIGHT = doublePreferencesKey("target_slight_turn_kmh")
         val TARGET_ROUNDABOUT = doublePreferencesKey("target_roundabout_kmh")
-        val OUT_TONE = booleanPreferencesKey("output_tone")
-        val OUT_SPEECH = booleanPreferencesKey("output_speech")
+        val OUT_SOUND = stringPreferencesKey("output_sound")
+        val LEGACY_OUT_TONE = booleanPreferencesKey("output_tone")
+        val LEGACY_OUT_SPEECH = booleanPreferencesKey("output_speech")
         val OUT_VIBRATION = booleanPreferencesKey("output_vibration")
         val LIMIT_SOURCE = stringPreferencesKey("speed_limit_source")
         val OVERPASS = stringPreferencesKey("overpass_server")

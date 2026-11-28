@@ -15,7 +15,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
-/** Speaks e.g. "Gas weg – Kurve in 400 Metern" with transient, duckable audio focus. */
+/**
+ * Speaks e.g. "Gas weg – Kurve in 400 Metern" with transient, duckable audio focus.
+ * [speak] reports whether speech is possible at all, so the caller can fall back to the tone.
+ */
 class SpeechCueOutput(context: Context) : CueOutput {
     private val appContext = context.applicationContext
     private val audioManager = appContext.getSystemService(AudioManager::class.java)
@@ -44,9 +47,11 @@ class SpeechCueOutput(context: Context) : CueOutput {
         )
     }
 
-    override suspend fun announce(cue: Assessment) = speak(text(cue))
+    override suspend fun announce(cue: Assessment) {
+        speak(text(cue))
+    }
 
-    private fun text(cue: Assessment): String {
+    fun text(cue: Assessment): String {
         val distance = CueSpeech.roundedDistanceM(cue.event.distanceM)
         return when (val event = cue.event) {
             is UpcomingEvent.SpeedLimit -> appContext.getString(R.string.speech_limit, event.limitKmh, distance)
@@ -59,19 +64,25 @@ class SpeechCueOutput(context: Context) : CueOutput {
         }
     }
 
-    private suspend fun speak(text: String) {
+    /**
+     * Speaks [text]. Returns false if there is no usable German voice (no TTS engine, missing
+     * language data); true otherwise, also when audio focus was refused (e.g. during a call),
+     * since staying silent is right then.
+     */
+    suspend fun speak(text: String): Boolean {
         val ready = withTimeoutOrNull(INIT_TIMEOUT_MILLIS) { initialized.await() } ?: false
-        if (!ready) return
-        tts.language = Locale.GERMAN
+        if (!ready) return false
+        val language = tts.setLanguage(Locale.GERMAN)
+        if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) return false
         val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attributes)
             .build()
-        if (audioManager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+        if (audioManager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return true
         try {
             val done = CompletableDeferred<Unit>().also { pending = it }
-            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID) == TextToSpeech.SUCCESS) {
-                withTimeoutOrNull(SPEAK_TIMEOUT_MILLIS) { done.await() }
-            }
+            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID) != TextToSpeech.SUCCESS) return false
+            withTimeoutOrNull(SPEAK_TIMEOUT_MILLIS) { done.await() }
+            return true
         } finally {
             pending = null
             audioManager.abandonAudioFocusRequest(focus)

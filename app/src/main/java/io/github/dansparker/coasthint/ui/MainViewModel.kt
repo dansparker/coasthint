@@ -62,6 +62,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.update(transform) }
     }
 
+    fun retryOsmAnd() {
+        if (state.value.running) CoastHintService.retryOsmAnd(app)
+    }
+
     fun startCalibration() = CoastHintService.startCalibration(app)
 
     fun stopCalibration() = CoastHintService.stopCalibration(app)

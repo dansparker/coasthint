@@ -87,6 +87,14 @@ class ScreenshotTest {
     }
 
     @Test
+    fun statusOsmAndNotAuthorized() = snap {
+        StatusScreen(
+            driving.copy(osmAnd = OsmAndStatus.NotAuthorized("net.osmand.plus")),
+            permissionDenied = false, onStart = {}, onStop = {}, onTestCue = {}, onNavigate = {},
+        )
+    }
+
+    @Test
     fun statusStopped() = snap {
         StatusScreen(LiveState(), permissionDenied = false, onStart = {}, onStop = {}, onTestCue = {}, onNavigate = {})
     }

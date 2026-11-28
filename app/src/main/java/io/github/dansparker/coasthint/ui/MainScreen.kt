@@ -1,6 +1,7 @@
 package io.github.dansparker.coasthint.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -31,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dansparker.coasthint.R
 import io.github.dansparker.coasthint.core.kmhToMps
+import io.github.dansparker.coasthint.osmand.OsmAndPermissions
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
 import io.github.dansparker.coasthint.service.LiveState
 
@@ -65,6 +67,20 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
         permissionLauncher.launch(permissions.toTypedArray())
     }
 
+    // OsmAnd's permission dialog; whatever the answer, check the access again right away.
+    var grantDialogMissing by rememberSaveable { mutableStateOf(false) }
+    val grantLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.retryOsmAnd()
+    }
+    val requestOsmAndAccess: (String) -> Unit = { pkg ->
+        try {
+            grantLauncher.launch(OsmAndPermissions.requestIntent(pkg))
+        } catch (_: ActivityNotFoundException) {
+            // Older OsmAnd without the dialog: only the manual way through its menu remains.
+            grantDialogMissing = true
+        }
+    }
+
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.importOffline(uri)
     }
@@ -79,6 +95,8 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
             onStart = requestStart,
             onStop = viewModel::stop,
             onTestCue = viewModel::playTestCue,
+            onGrantOsmAnd = requestOsmAndAccess,
+            grantDialogMissing = grantDialogMissing,
             onNavigate = { screen = it },
         )
         Screen.SETTINGS -> if (current != null) {
@@ -127,6 +145,8 @@ internal fun StatusScreen(
     onStop: () -> Unit,
     onTestCue: () -> Unit,
     onNavigate: (Screen) -> Unit,
+    onGrantOsmAnd: (String) -> Unit = {},
+    grantDialogMissing: Boolean = false,
 ) {
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
@@ -139,6 +159,16 @@ internal fun StatusScreen(
                 style = MaterialTheme.typography.titleMedium,
             )
             if (state.running) Text(osmAndStatusText(state.osmAnd))
+            val osmAnd = state.osmAnd
+            if (state.running && osmAnd is OsmAndStatus.NotAuthorized) {
+                Text(stringResource(R.string.osmand_grant_explanation), style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = { onGrantOsmAnd(osmAnd.packageName) }) {
+                    Text(stringResource(R.string.action_osmand_grant))
+                }
+                if (grantDialogMissing) {
+                    Text(stringResource(R.string.osmand_grant_manual), color = MaterialTheme.colorScheme.error)
+                }
+            }
             if (permissionDenied) {
                 Text(
                     stringResource(R.string.permission_location_denied),
@@ -168,6 +198,7 @@ fun osmAndStatusText(status: OsmAndStatus): String = when (status) {
     OsmAndStatus.NotInstalled -> stringResource(R.string.osmand_not_installed)
     OsmAndStatus.Connecting -> stringResource(R.string.osmand_connecting)
     is OsmAndStatus.Connected -> stringResource(R.string.osmand_connected, status.packageName)
+    is OsmAndStatus.NotAuthorized -> stringResource(R.string.osmand_not_authorized)
     is OsmAndStatus.Retrying ->
         stringResource(R.string.osmand_retrying, status.reason, status.delayMillis / 1000)
 }

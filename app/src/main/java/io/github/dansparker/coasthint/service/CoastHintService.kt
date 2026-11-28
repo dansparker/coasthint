@@ -103,6 +103,7 @@ class CoastHintService : LifecycleService() {
             }
             ACTION_CALIBRATION_START -> startCalibration()
             ACTION_CALIBRATION_STOP -> stopCalibration()
+            ACTION_OSMAND_RETRY -> if (started) osmAnd.retryNow()
         }
         if (!hasLocationPermission(this)) {
             stopSelf()
@@ -278,6 +279,7 @@ class CoastHintService : LifecycleService() {
         private const val ACTION_STOP = "io.github.dansparker.coasthint.STOP"
         private const val ACTION_CALIBRATION_START = "io.github.dansparker.coasthint.CALIBRATION_START"
         private const val ACTION_CALIBRATION_STOP = "io.github.dansparker.coasthint.CALIBRATION_STOP"
+        private const val ACTION_OSMAND_RETRY = "io.github.dansparker.coasthint.OSMAND_RETRY"
         private const val NAV_MAX_AGE_MILLIS = 5_000L
         private const val VOICE_LOG_SIZE = 10
         private const val DISTANCE_STEP_M = 10
@@ -303,6 +305,11 @@ class CoastHintService : LifecycleService() {
 
         fun stopCalibration(context: Context) {
             context.startService(Intent(context, CoastHintService::class.java).setAction(ACTION_CALIBRATION_STOP))
+        }
+
+        /** After access was granted in OsmAnd. Only valid while the service is running. */
+        fun retryOsmAnd(context: Context) {
+            context.startService(Intent(context, CoastHintService::class.java).setAction(ACTION_OSMAND_RETRY))
         }
     }
 }

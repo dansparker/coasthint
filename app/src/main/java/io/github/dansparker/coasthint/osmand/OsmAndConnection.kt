@@ -38,6 +38,9 @@ sealed interface OsmAndStatus {
     data object NotInstalled : OsmAndStatus
     data object Connecting : OsmAndStatus
     data class Connected(val packageName: String) : OsmAndStatus
+
+    /** Bound, but OsmAnd has not (yet) granted CoastHint access to navigation data. */
+    data class NotAuthorized(val packageName: String) : OsmAndStatus
     data class Retrying(val delayMillis: Long, val reason: String) : OsmAndStatus
 }
 
@@ -72,6 +75,7 @@ class OsmAndConnection(context: Context, private val scope: CoroutineScope) {
     private var running = false
     private var bound = false
     private var service: IOsmAndAidlInterface? = null
+    private var boundPackage: String? = null
     private var navCallbackId = NO_CALLBACK
     private var voiceCallbackId = NO_CALLBACK
     private var retryJob: Job? = null
@@ -102,14 +106,9 @@ class OsmAndConnection(context: Context, private val scope: CoroutineScope) {
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
-            val api = IOsmAndAidlInterface.Stub.asInterface(binder)
-            service = api
-            if (subscribe(api)) {
-                backoff.reset()
-                _status.value = OsmAndStatus.Connected(name.packageName)
-            } else {
-                reconnectLater("Anmeldung bei OsmAnd fehlgeschlagen")
-            }
+            service = IOsmAndAidlInterface.Stub.asInterface(binder)
+            boundPackage = name.packageName
+            trySubscribe()
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
@@ -130,6 +129,16 @@ class OsmAndConnection(context: Context, private val scope: CoroutineScope) {
         if (running) return
         running = true
         connect()
+    }
+
+    /**
+     * Tries again right away, e.g. after the user granted access in OsmAnd: re-subscribes over
+     * the existing binding, or reconnects if there is none.
+     */
+    fun retryNow() {
+        if (!running) return
+        retryJob?.cancel()
+        if (service != null) trySubscribe() else connect()
     }
 
     fun stop() {
@@ -160,25 +169,52 @@ class OsmAndConnection(context: Context, private val scope: CoroutineScope) {
         if (!bound) reconnectLater("OsmAnd-Dienst nicht erreichbar")
     }
 
-    private fun subscribe(api: IOsmAndAidlInterface): Boolean = try {
-        navCallbackId = api.registerForNavigationUpdates(
+    private fun trySubscribe() {
+        val api = service ?: return
+        when (subscribe(api)) {
+            Registration.OK -> {
+                backoff.reset()
+                _status.value = OsmAndStatus.Connected(boundPackage.orEmpty())
+            }
+            Registration.NOT_AUTHORIZED -> {
+                // Keep the binding and check again regularly, so access granted in OsmAnd
+                // (via the request dialog or its settings) takes effect without a restart.
+                _status.value = OsmAndStatus.NotAuthorized(boundPackage.orEmpty())
+                retryJob?.cancel()
+                retryJob = scope.launch {
+                    delay(AUTHORIZATION_CHECK_MILLIS)
+                    if (running) trySubscribe()
+                }
+            }
+            Registration.FAILED -> reconnectLater("Anmeldung bei OsmAnd fehlgeschlagen")
+        }
+    }
+
+    private fun subscribe(api: IOsmAndAidlInterface): Registration = try {
+        val navId = api.registerForNavigationUpdates(
             ANavigationUpdateParams().apply {
                 setCallbackId(0)
                 setSubscribeToUpdates(true)
             },
             callback,
         )
-        voiceCallbackId = api.registerForVoiceRouterMessages(
-            ANavigationVoiceRouterMessageParams().apply {
-                setCallbackId(0)
-                setSubscribeToUpdates(true)
-            },
-            callback,
-        )
-        navCallbackId != NO_CALLBACK
+        val result = classifyRegistration(navId)
+        if (result == Registration.OK) {
+            navCallbackId = navId
+            // Voice prompts are only for the debug screen; failing to get them is not an error.
+            val voiceId = api.registerForVoiceRouterMessages(
+                ANavigationVoiceRouterMessageParams().apply {
+                    setCallbackId(0)
+                    setSubscribeToUpdates(true)
+                },
+                callback,
+            )
+            voiceCallbackId = if (voiceId >= 0) voiceId else NO_CALLBACK
+        }
+        result
     } catch (e: RemoteException) {
         Log.w(TAG, "Subscribing to navigation updates failed", e)
-        false
+        Registration.FAILED
     }
 
     private fun unsubscribe() {
@@ -253,6 +289,7 @@ class OsmAndConnection(context: Context, private val scope: CoroutineScope) {
         const val TAG = "OsmAndConnection"
         const val SERVICE_ACTION = "net.osmand.aidl.OsmandAidlServiceV2"
         const val NO_CALLBACK = -1L
+        const val AUTHORIZATION_CHECK_MILLIS = 5_000L
 
         /** In order of preference: OsmAnd+, OsmAnd, nightly build. */
         val OSMAND_PACKAGES = listOf("net.osmand.plus", "net.osmand", "net.osmand.dev")

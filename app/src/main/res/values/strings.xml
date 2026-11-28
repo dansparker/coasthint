@@ -6,6 +6,10 @@
     <string name="osmand_not_installed">OsmAnd ist nicht installiert</string>
     <string name="osmand_connecting">OsmAnd: verbinde …</string>
     <string name="osmand_connected">OsmAnd verbunden ✓ (%1$s)</string>
+    <string name="osmand_not_authorized">OsmAnd ✗ Zugriff noch nicht freigegeben</string>
+    <string name="osmand_grant_explanation">OsmAnd gibt Navigationsdaten nur an Apps weiter, die du dort freigibst. Im folgenden Dialog „Navigation“ ankreuzen und „Erlauben“ tippen.</string>
+    <string name="action_osmand_grant">In OsmAnd freigeben</string>
+    <string name="osmand_grant_manual">Diese OsmAnd-Version kann den Dialog nicht öffnen. Bitte in OsmAnd unter Menü → Plugins bei CoastHint die Berechtigung „Navigation“ einschalten.</string>
     <string name="osmand_retrying">OsmAnd ✗ %1$s – neuer Versuch in %2$d s</string>
 
     <string name="service_running">Hinweise aktiv</string>

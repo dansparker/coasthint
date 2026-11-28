@@ -55,12 +55,14 @@ class TripLoggerTest {
         assertEquals("maneuver:TR", row[9])
         assertEquals("25", row[11])
         assertEquals("1", row[14])
+        assertEquals("0", row[15])
+        assertEquals("0", row[16])
     }
 
     @Test
     fun `no event leaves the event columns empty`() {
         val row = TripCsv.row(entry(5_000).copy(evaluation = CoastAdvisor().evaluate(DrivingState(10.0, 0.0), null, null)), utc)
-        assertTrue(row.endsWith(",,,,,,0"))
+        assertTrue(row.endsWith(",,,,,,0,0,0"))
     }
 
     @Test

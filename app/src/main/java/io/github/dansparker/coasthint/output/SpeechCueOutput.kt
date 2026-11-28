@@ -51,6 +51,11 @@ class SpeechCueOutput(context: Context) : CueOutput {
         speak(text(cue))
     }
 
+    fun warningText(limitKmh: Int): String = appContext.getString(R.string.speech_speeding, limitKmh)
+
+    fun cameraText(distanceM: Double): String =
+        appContext.getString(R.string.speech_camera, CueSpeech.roundedDistanceM(distanceM))
+
     fun text(cue: Assessment): String {
         val distance = CueSpeech.roundedDistanceM(cue.event.distanceM)
         return when (val event = cue.event) {

@@ -29,8 +29,10 @@ object OverpassQuery {
 
     fun build(corridor: List<LatLon>, radiusM: Int): String {
         val points = corridor.joinToString(",") { String.format(Locale.ROOT, "%.6f,%.6f", it.lat, it.lon) }
+        // Roads with their nodes, plus fixed speed cameras in the same corridor.
         return "[out:json][timeout:25];" +
-            "way(around:$radiusM,$points)[highway~\"$HIGHWAY_FILTER\"];" +
+            "(way(around:$radiusM,$points)[highway~\"$HIGHWAY_FILTER\"];" +
+            "node(around:$radiusM,$points)[highway=speed_camera];);" +
             "(._;>;);out body qt;"
     }
 
@@ -38,19 +40,24 @@ object OverpassQuery {
         val elements = JSONObject(json).getJSONArray("elements")
         val nodes = HashMap<Long, LatLon>()
         val ways = ArrayList<RoadWay>()
+        val cameras = ArrayList<SpeedCamera>()
         for (i in 0 until elements.length()) {
             val e = elements.getJSONObject(i)
+            val tagObject = e.optJSONObject("tags")
+            val tags = tagObject?.keys()?.asSequence()?.associateWith { tagObject.getString(it) }.orEmpty()
             when (e.getString("type")) {
-                "node" -> nodes[e.getLong("id")] = LatLon(e.getDouble("lat"), e.getDouble("lon"))
+                "node" -> {
+                    val position = LatLon(e.getDouble("lat"), e.getDouble("lon"))
+                    nodes[e.getLong("id")] = position
+                    if (tags["highway"] == "speed_camera") cameras += SpeedCamera.fromTags(e.getLong("id"), position, tags)
+                }
                 "way" -> {
                     val nodeArray = e.getJSONArray("nodes")
                     val nodeIds = List(nodeArray.length()) { nodeArray.getLong(it) }
-                    val tagObject = e.optJSONObject("tags")
-                    val tags = tagObject?.keys()?.asSequence()?.associateWith { tagObject.getString(it) }.orEmpty()
                     ways += RoadWay.fromTags(e.getLong("id"), nodeIds, tags)
                 }
             }
         }
-        return RoadNetwork(ways, nodes)
+        return RoadNetwork(ways, nodes, cameras)
     }
 }

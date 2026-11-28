@@ -4,13 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +39,7 @@ fun SettingsScreen(
     locked: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onBack: () -> Unit,
+    onTestWarning: () -> Unit = {},
 ) {
     val enabled = !locked
     val coast = settings.coast
@@ -137,6 +141,43 @@ fun SettingsScreen(
         }
         SwitchRow(stringResource(R.string.settings_vibration), output.vibration, enabled) { on ->
             onUpdate { it.copy(output = it.output.copy(vibration = on)) }
+        }
+
+        Section(stringResource(R.string.settings_section_speed_warning))
+        val warning = settings.speedWarning
+        SwitchRow(stringResource(R.string.settings_speed_warning), warning.enabled, enabled) { on ->
+            onUpdate { it.copy(speedWarning = it.speedWarning.copy(enabled = on)) }
+        }
+        if (warning.enabled) {
+            SliderRow(
+                stringResource(R.string.settings_speed_warning_tolerance), warning.toleranceKmh, 3.0..15.0, 1.0,
+                { fmt(it, 0, "km/h") }, enabled,
+            ) { v -> onUpdate { it.copy(speedWarning = it.speedWarning.copy(toleranceKmh = v)) } }
+            OutlinedButton(onClick = onTestWarning) { Text(stringResource(R.string.action_test_warning)) }
+        }
+
+        Section(stringResource(R.string.settings_section_cameras))
+        var confirmCameras by remember { mutableStateOf(false) }
+        SwitchRow(stringResource(R.string.settings_cameras), settings.speedCameras.enabled, enabled) { on ->
+            // Turning it on needs the legal notice to be acknowledged first.
+            if (on) confirmCameras = true else onUpdate { it.copy(speedCameras = it.speedCameras.copy(enabled = false)) }
+        }
+        Text(stringResource(R.string.settings_cameras_hint), style = MaterialTheme.typography.bodySmall)
+        if (confirmCameras) {
+            AlertDialog(
+                onDismissRequest = { confirmCameras = false },
+                title = { Text(stringResource(R.string.cameras_legal_title)) },
+                text = { Text(stringResource(R.string.cameras_legal_text)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmCameras = false
+                        onUpdate { it.copy(speedCameras = it.speedCameras.copy(enabled = true)) }
+                    }) { Text(stringResource(R.string.cameras_legal_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmCameras = false }) { Text(stringResource(R.string.cameras_legal_cancel)) }
+                },
+            )
         }
 
         Section(stringResource(R.string.settings_section_data))

@@ -38,6 +38,13 @@ class RoadDbLibrary(private val directory: File, private val open: (path: String
         return dbs.flatMap { (db, _) -> db.waysIn(box) }.associateBy { it.id }.values.toList()
     }
 
+    /** Speed cameras from all databases overlapping [box], each once. */
+    @Synchronized
+    fun camerasIn(box: Bounds): List<StoredCamera> = valid()
+        .filter { (_, info) -> info.bounds.intersects(box) }
+        .flatMap { (db, _) -> db.camerasIn(box) }
+        .associateBy { it.id }.values.toList()
+
     /**
      * Installs a database from [input]. It is validated first; on failure nothing changes.
      * Returns the name it was installed under.

@@ -3,10 +3,11 @@ package io.github.dansparker.coasthint.roaddb.builder
 import androidx.sqlite.SQLiteConnection
 import io.github.dansparker.coasthint.roaddb.RoadDbFormat
 import io.github.dansparker.coasthint.roaddb.RoadDbWriter
+import io.github.dansparker.coasthint.roaddb.StoredCamera
 import io.github.dansparker.coasthint.roaddb.StoredWay
 import kotlin.math.roundToLong
 
-data class BuildStats(val waysWritten: Int, val waysSkipped: Int, val nodes: Int)
+data class BuildStats(val waysWritten: Int, val waysSkipped: Int, val nodes: Int, val cameras: Int = 0)
 
 /**
  * Converts OSM data into a road database in two passes: first the drivable ways and the ids of
@@ -40,17 +41,22 @@ class RoadDbBuilder(private val log: (String) -> Unit = {}) {
         val lat = IntArray(nodeIds.size)
         val lon = IntArray(nodeIds.size)
         val found = BooleanArray(nodeIds.size)
-        source.readNodes { id, nodeLat, nodeLon ->
+        val cameras = ArrayList<StoredCamera>()
+        source.readNodes(CAMERA_KEYS) { id, nodeLat, nodeLon, tags ->
             val i = nodeIds.binarySearch(id)
             if (i >= 0) {
                 lat[i] = toE7(nodeLat)
                 lon[i] = toE7(nodeLon)
                 found[i] = true
             }
+            if (RoadDbFormat.isSpeedCamera(tags)) {
+                cameras += StoredCamera(id, toE7(nodeLat), toE7(nodeLon), tags.filterKeys { it in RoadDbFormat.CAMERA_TAG_KEYS })
+            }
         }
-        log("Pass 2: ${found.count { it }} of ${nodeIds.size} nodes found")
+        log("Pass 2: ${found.count { it }} of ${nodeIds.size} nodes found, ${cameras.size} speed cameras")
 
         val writer = RoadDbWriter(connection)
+        cameras.forEach(writer::addCamera)
         var written = 0
         var skipped = 0
         for (way in ways) {
@@ -72,7 +78,7 @@ class RoadDbBuilder(private val log: (String) -> Unit = {}) {
         }
         writer.finish(sourceName, created)
         log("Written: $written ways, skipped (incomplete): $skipped")
-        return BuildStats(written, skipped, nodeIds.size)
+        return BuildStats(written, skipped, nodeIds.size, cameras.size)
     }
 
     private fun uniqueSorted(ways: List<CollectedWay>): LongArray {
@@ -88,6 +94,10 @@ class RoadDbBuilder(private val log: (String) -> Unit = {}) {
             if (i == 0 || all[i] != all[i - 1]) all[unique++] = all[i]
         }
         return all.copyOf(unique)
+    }
+
+    private companion object {
+        val CAMERA_KEYS = setOf("highway") + RoadDbFormat.CAMERA_TAG_KEYS
     }
 
     private fun toE7(degrees: Double): Int = (degrees * StoredWay.E7).roundToLong().toInt()

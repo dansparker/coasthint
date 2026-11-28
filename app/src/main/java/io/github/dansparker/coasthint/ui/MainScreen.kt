@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +52,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     val trips by viewModel.trips.collectAsStateWithLifecycle()
     val offline by viewModel.offline.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = LocalActivity.current
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -96,12 +99,23 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
             onStop = viewModel::stop,
             onTestCue = viewModel::playTestCue,
             onGrantOsmAnd = requestOsmAndAccess,
+            onExit = {
+                // Stop the service (and its notification), then close the app and its task.
+                viewModel.stop()
+                activity?.finishAndRemoveTask()
+            },
             grantDialogMissing = grantDialogMissing,
             onNavigate = { screen = it },
         )
         Screen.SETTINGS -> if (current != null) {
             val moving = state.running && (state.driving?.speedMps ?: 0.0) >= SETTINGS_LOCK_SPEED_MPS
-            SettingsScreen(current, locked = moving, onUpdate = viewModel::updateSettings, onBack = back)
+            SettingsScreen(
+                current,
+                locked = moving,
+                onUpdate = viewModel::updateSettings,
+                onBack = back,
+                onTestWarning = viewModel::playTestWarning,
+            )
         }
         Screen.CALIBRATION -> if (current != null) {
             CalibrationScreen(
@@ -147,6 +161,7 @@ internal fun StatusScreen(
     onNavigate: (Screen) -> Unit,
     onGrantOsmAnd: (String) -> Unit = {},
     grantDialogMissing: Boolean = false,
+    onExit: () -> Unit = {},
 ) {
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
@@ -188,6 +203,19 @@ internal fun StatusScreen(
             OutlinedButton(onClick = { onNavigate(Screen.TRIPS) }) { Text(stringResource(R.string.nav_trips)) }
             OutlinedButton(onClick = { onNavigate(Screen.OFFLINE) }) { Text(stringResource(R.string.nav_offline)) }
             OutlinedButton(onClick = { onNavigate(Screen.DEBUG) }) { Text(stringResource(R.string.debug_open)) }
+            TextButton(onClick = onExit) { Text(stringResource(R.string.action_exit)) }
+            Column {
+                Text(
+                    stringResource(R.string.copyright),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.osm_attribution),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

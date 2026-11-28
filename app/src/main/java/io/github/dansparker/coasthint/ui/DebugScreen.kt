@@ -106,6 +106,20 @@ fun DebugScreen(state: LiveState, onClose: () -> Unit) {
                     stringResource(R.string.debug_last_cue_value, resources.describeEvent(it.event), ago(it.atMillis))
                 } ?: dash,
             )
+            ValueRow(
+                stringResource(R.string.debug_next_camera),
+                state.speedLimit?.camera?.let { meters(it.distanceM) } ?: dash,
+            )
+            ValueRow(
+                stringResource(R.string.debug_last_camera_warning),
+                state.lastCameraWarning?.let { stringResource(R.string.debug_last_camera_warning_value, meters(it.distanceM), ago(it.atMillis)) }
+                    ?: dash,
+            )
+            ValueRow(
+                stringResource(R.string.debug_last_warning),
+                state.lastSpeedWarning?.let { stringResource(R.string.debug_last_warning_value, it.limitKmh, ago(it.atMillis)) }
+                    ?: dash,
+            )
 
             Section(stringResource(R.string.debug_voice))
             if (state.voiceLog.isEmpty()) Text(dash)

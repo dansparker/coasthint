@@ -24,12 +24,14 @@ data class TripLogEntry(
     val navDistanceM: Int?,
     val navTurnType: Int?,
     val evaluation: Evaluation,
+    val speedWarning: Boolean = false,
+    val cameraWarning: Boolean = false,
 )
 
 object TripCsv {
     const val HEADER =
         "time,elapsed_ms,lat,lon,speed_kmh,accel_mps2,limit_kmh,nav_distance_m,nav_turn_type," +
-            "event,d_event_m,v_target_kmh,d_coast_m,d_trigger_m,cue"
+            "event,d_event_m,v_target_kmh,d_coast_m,d_trigger_m,cue,speed_warning,camera_warning"
 
     private val timeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS")
 
@@ -55,6 +57,8 @@ object TripCsv {
             next?.let { num(it.coastDistanceM, 0) }.orEmpty(),
             next?.let { num(it.triggerDistanceM, 0) }.orEmpty(),
             if (e.evaluation.cue != null) "1" else "0",
+            if (e.speedWarning) "1" else "0",
+            if (e.cameraWarning) "1" else "0",
         ).joinToString(",")
     }
 

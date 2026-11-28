@@ -12,6 +12,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.dansparker.coasthint.core.CoastMeasurement
 import io.github.dansparker.coasthint.core.CoastMode
 import io.github.dansparker.coasthint.core.CoastSettings
+import io.github.dansparker.coasthint.core.SpeedWarningSettings
+import io.github.dansparker.coasthint.speedlimit.SpeedCameraSettings
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -57,6 +59,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         return AppSettings(
             coast = coast,
             output = output,
+            speedCameras = SpeedCameraSettings(enabled = p[CAMERAS_ENABLED] ?: SpeedCameraSettings().enabled),
+            speedWarning = SpeedWarningSettings(
+                enabled = p[WARN_ENABLED] ?: SpeedWarningSettings().enabled,
+                toleranceKmh = p[WARN_TOLERANCE] ?: SpeedWarningSettings().toleranceKmh,
+            ),
             speedLimitSource = p[LIMIT_SOURCE]?.let { runCatching { SpeedLimitSource.valueOf(it) }.getOrNull() }
                 ?: SpeedLimitSource.AUTO,
             overpassServer = p[OVERPASS]?.takeIf { it.isNotBlank() } ?: AppSettings().overpassServer,
@@ -83,6 +90,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         p.remove(LEGACY_OUT_TONE)
         p.remove(LEGACY_OUT_SPEECH)
         p[OUT_VIBRATION] = s.output.vibration
+        p[WARN_ENABLED] = s.speedWarning.enabled
+        p[WARN_TOLERANCE] = s.speedWarning.toleranceKmh
+        p[CAMERAS_ENABLED] = s.speedCameras.enabled
         p[LIMIT_SOURCE] = s.speedLimitSource.name
         p[OVERPASS] = s.overpassServer.trim()
         p[TRIP_LOG] = s.tripLogEnabled
@@ -109,6 +119,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val LEGACY_OUT_TONE = booleanPreferencesKey("output_tone")
         val LEGACY_OUT_SPEECH = booleanPreferencesKey("output_speech")
         val OUT_VIBRATION = booleanPreferencesKey("output_vibration")
+        val WARN_ENABLED = booleanPreferencesKey("speed_warning_enabled")
+        val WARN_TOLERANCE = doublePreferencesKey("speed_warning_tolerance_kmh")
+        val CAMERAS_ENABLED = booleanPreferencesKey("speed_cameras_enabled")
         val LIMIT_SOURCE = stringPreferencesKey("speed_limit_source")
         val OVERPASS = stringPreferencesKey("overpass_server")
         val TRIP_LOG = booleanPreferencesKey("trip_log")

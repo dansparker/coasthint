@@ -4,7 +4,9 @@ import io.github.dansparker.coasthint.core.Calibration
 import io.github.dansparker.coasthint.core.CoastMeasurement
 import io.github.dansparker.coasthint.core.CoastMode
 import io.github.dansparker.coasthint.core.CoastSettings
+import io.github.dansparker.coasthint.core.SpeedWarningSettings
 import io.github.dansparker.coasthint.speedlimit.OverpassClient
+import io.github.dansparker.coasthint.speedlimit.SpeedCameraSettings
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitSource
 import java.util.Locale
 
@@ -27,6 +29,8 @@ data class AppSettings(
     /** Manually set values; decelerations are replaced by calibration results where available. */
     val coast: CoastSettings = CoastSettings(),
     val output: OutputSettings = OutputSettings(),
+    val speedWarning: SpeedWarningSettings = SpeedWarningSettings(),
+    val speedCameras: SpeedCameraSettings = SpeedCameraSettings(),
     val speedLimitSource: SpeedLimitSource = SpeedLimitSource.AUTO,
     val overpassServer: String = OverpassClient.DEFAULT_SERVER,
     val tripLogEnabled: Boolean = true,

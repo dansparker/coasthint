@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.update
 
 data class CueRecord(val event: UpcomingEvent, val atMillis: Long)
 
+data class SpeedWarningRecord(val limitKmh: Int, val atMillis: Long)
+
+data class CameraWarningRecord(val distanceM: Double, val atMillis: Long)
+
 /** A running or finished "Ausrollen messen" run. */
 data class CalibrationState(
     val active: Boolean = false,
@@ -34,6 +38,8 @@ data class LiveState(
     val speedLimitStatus: SpeedLimitStatus = SpeedLimitStatus.Idle,
     val evaluation: Evaluation? = null,
     val lastCue: CueRecord? = null,
+    val lastSpeedWarning: SpeedWarningRecord? = null,
+    val lastCameraWarning: CameraWarningRecord? = null,
     val voiceLog: List<String> = emptyList(),
     val calibration: CalibrationState = CalibrationState(),
 )

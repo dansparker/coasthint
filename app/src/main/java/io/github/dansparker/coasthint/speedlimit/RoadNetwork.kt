@@ -51,8 +51,12 @@ data class RoadWay(
 /** A way passing through a node, with the node's position in [RoadWay.nodeIds]. */
 data class WayAtNode(val way: RoadWay, val index: Int)
 
-/** Drivable roads with node positions and node → way connectivity. */
-class RoadNetwork(ways: Collection<RoadWay>, nodes: Map<Long, LatLon>) {
+/** Drivable roads with node positions and node → way connectivity, plus speed cameras. */
+class RoadNetwork(
+    ways: Collection<RoadWay>,
+    nodes: Map<Long, LatLon>,
+    val cameras: List<SpeedCamera> = emptyList(),
+) {
     val ways: Map<Long, RoadWay> = ways
         .filter { way -> way.nodeIds.size >= 2 && way.nodeIds.all { it in nodes } }
         .associateBy { it.id }
@@ -86,6 +90,7 @@ class RoadNetwork(ways: Collection<RoadWay>, nodes: Map<Long, LatLon>) {
         fun merge(networks: List<RoadNetwork>): RoadNetwork = RoadNetwork(
             networks.flatMap { it.ways.values }.associateBy { it.id }.values,
             networks.fold(emptyMap()) { acc, n -> acc + n.nodes },
+            networks.flatMap { it.cameras }.associateBy { it.id }.values.toList(),
         )
     }
 }

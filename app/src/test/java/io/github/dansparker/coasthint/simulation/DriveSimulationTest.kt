@@ -3,6 +3,7 @@ package io.github.dansparker.coasthint.simulation
 import io.github.dansparker.coasthint.core.CoastAdvisor
 import io.github.dansparker.coasthint.core.NavInfo
 import io.github.dansparker.coasthint.core.SpeedFilter
+import io.github.dansparker.coasthint.core.SpeedingMonitor
 import io.github.dansparker.coasthint.core.TurnType
 import io.github.dansparker.coasthint.core.UpcomingEvent
 import io.github.dansparker.coasthint.core.kmhToMps
@@ -18,6 +19,10 @@ import io.github.dansparker.coasthint.speedlimit.LoadedRoads
 import io.github.dansparker.coasthint.speedlimit.Maxspeed
 import io.github.dansparker.coasthint.speedlimit.OverpassQuery
 import io.github.dansparker.coasthint.speedlimit.RoadDataSource
+import io.github.dansparker.coasthint.speedlimit.RoadNetwork
+import io.github.dansparker.coasthint.speedlimit.SpeedCamera
+import io.github.dansparker.coasthint.speedlimit.SpeedCameraMonitor
+import io.github.dansparker.coasthint.speedlimit.SpeedCameraSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -68,6 +73,10 @@ class DriveSimulationTest {
 
     private data class DriveResult(
         val cues: List<Cue>,
+        /** Distance along the route and announced limit of each speed warning. */
+        val warnings: List<Pair<Double, Int>>,
+        /** Distance along the route and camera id of each camera warning. */
+        val cameraWarnings: List<Pair<Double, Long>>,
         val speedAtLimitKmh: Double,
         val speedAtTurnKmh: Double,
         val limitReadings: Map<Int, List<Maxspeed?>>,
@@ -84,13 +93,23 @@ class DriveSimulationTest {
     private val limitWayId = routeJson.getLong("limitChangeWayId")
     private val turnM = routeJson.getDouble("turnDistanceM")
 
-    private fun TestScope.drive(seed: Long, gpsErrorM: Double = 3.0): DriveResult {
+    private fun TestScope.drive(
+        seed: Long,
+        gpsErrorM: Double = 3.0,
+        obeysCues: Boolean = true,
+        cameras: List<SpeedCamera> = emptyList(),
+    ): DriveResult {
         val random = Random(seed)
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val loader = CorridorLoader { LoadedRoads(network, RoadDataSource.OFFLINE) }
+        val roads = RoadNetwork(network.ways.values, network.nodes, cameras)
+        val loader = CorridorLoader { LoadedRoads(roads, RoadDataSource.OFFLINE) }
         val provider = CorridorSpeedLimitProvider(this, loader, computeDispatcher = dispatcher)
         val advisor = CoastAdvisor()
         val filter = SpeedFilter()
+        val monitor = SpeedingMonitor()
+        val warnings = mutableListOf<Pair<Double, Int>>()
+        val cameraMonitor = SpeedCameraMonitor(SpeedCameraSettings(enabled = true))
+        val cameraWarnings = mutableListOf<Pair<Double, Long>>()
 
         val cruise = kmhToMps(80.0)
         var s = 0.0
@@ -139,7 +158,11 @@ class DriveSimulationTest {
 
             readings.getOrPut(if (s < limitChangeM - 30) 80 else if (s > limitChangeM + 30) 50 else 0) { mutableListOf() }
                 .add(info.current)
-            evaluation.cue?.let { cue ->
+            val warning = monitor.update(t, driving, (info.current as? Maxspeed.Limit)?.kmh)
+            warning?.let { warnings += s to it }
+            val cameraWarning = cameraMonitor.update(info.camera, driving.speedMps)
+            cameraWarning?.let { cameraWarnings += s to it.camera.id }
+            evaluation.cue?.takeIf { obeysCues }?.let { cue ->
                 val trueDistance = if (cue.event is UpcomingEvent.SpeedLimit) limitChangeM - s else turnM - s
                 cues += Cue(s, cue.event, trueDistance, mpsToKmh(v))
                 // Driver reacts after one second and coasts down to the target speed.
@@ -152,11 +175,13 @@ class DriveSimulationTest {
                     speedMps = driving.speedMps, accelerationMps2 = driving.accelerationMps2,
                     currentLimit = info.current, navDistanceM = nav.distanceToM, navTurnType = nav.turnType,
                     evaluation = evaluation,
+                    speedWarning = warning != null,
+                    cameraWarning = cameraWarning != null,
                 ),
                 ZoneOffset.UTC,
             )
         }
-        return DriveResult(cues, speedAtLimit, speedAtTurn, readings, rows)
+        return DriveResult(cues, warnings, cameraWarnings, speedAtLimit, speedAtTurn, readings, rows)
     }
 
     /** Where the cue should fire for coasting from [fromKmh] to [toKmh] with the default settings. */
@@ -202,9 +227,12 @@ class DriveSimulationTest {
         assertTrue(on80.count { it == Maxspeed.Limit(80) } >= on80.size * 0.95, "80 stretch: $on80")
         assertTrue(on50.count { it == Maxspeed.Limit(50) } >= on50.size * 0.95, "50 stretch: $on50")
 
+        // Coasting on the cues keeps the car within the limit: no speed warning.
+        assertEquals(emptyList<Pair<Double, Int>>(), result.warnings)
+
         // The trip log has one row per fix and marks the two cues.
         assertEquals(result.csvRows.size, on80.size + on50.size + result.limitReadings[0].orEmpty().size)
-        assertEquals(2, result.csvRows.count { it.endsWith(",1") })
+        assertEquals(2, result.csvRows.count { it.split(',')[14] == "1" })
     }
 
     /** Poor reception (8 m): the cues still come, but the current limit may be missed more often. */
@@ -216,6 +244,38 @@ class DriveSimulationTest {
         assertEquals(listOf(UpcomingEvent.SpeedLimit::class, UpcomingEvent.Maneuver::class), result.cues.map { it.event::class })
         assertTrue(result.speedAtLimitKmh <= 50.5, "speed at the 50 sign: ${result.speedAtLimitKmh} km/h")
         assertTrue(result.speedAtTurnKmh <= 25.5, "speed at the turn: ${result.speedAtTurnKmh} km/h")
+    }
+
+    /** A driver who ignores the cue enters the 50 zone at 80 km/h and gets exactly one warning. */
+    @ParameterizedTest(name = "ignoring the cue, seed {0}")
+    @ValueSource(longs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    fun `driving on at 80 into the 50 zone gives one speed warning`(seed: Long) = runTest {
+        val result = drive(seed, obeysCues = false)
+        assertEquals(1, result.warnings.size, "warnings: ${result.warnings}")
+        val (atM, limit) = result.warnings.single()
+        assertEquals(50, limit)
+        // Three seconds after the sign at 22 m/s, give or take map matching at the sign.
+        val afterSign = atM - limitChangeM
+        assertTrue(afterSign in 40.0..120.0, "warning $afterSign m after the sign")
+        assertEquals(1, result.csvRows.count { it.split(',')[15] == "1" })
+    }
+
+    /**
+     * One camera on the route at 1000 m, one 60 m beside it (another road) at 1200 m. At 80 km/h the
+     * warning comes 15 s (333 m) ahead, give or take one GPS step; the other camera stays silent.
+     */
+    @ParameterizedTest(name = "cameras, seed {0}")
+    @ValueSource(longs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    fun `camera on the route is announced once, others not`(seed: Long) = runTest {
+        val onRoute = SpeedCamera(-1, Geo.destination(route.position(1_000.0), route.bearing(1_000.0) + 90, 6.0))
+        val elsewhere = SpeedCamera(-2, Geo.destination(route.position(1_200.0), route.bearing(1_200.0) + 90, 60.0))
+        val result = drive(seed, cameras = listOf(onRoute, elsewhere))
+        assertEquals(1, result.cameraWarnings.size, "camera warnings: ${result.cameraWarnings}")
+        val (atM, id) = result.cameraWarnings.single()
+        assertEquals(-1L, id)
+        val before = 1_000.0 - atM
+        assertTrue(before in 300.0..360.0, "warned $before m before the camera")
+        assertEquals(1, result.csvRows.count { it.endsWith(",1") })
     }
 
     private fun summary(seed: Long, r: DriveResult): String {

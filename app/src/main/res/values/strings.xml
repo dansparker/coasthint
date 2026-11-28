@@ -15,7 +15,10 @@
     <string name="service_running">Hinweise aktiv</string>
     <string name="service_stopped">Hinweise aus</string>
     <string name="action_start">Starten</string>
-    <string name="action_stop">Beenden</string>
+    <string name="action_stop">Stoppen</string>
+    <string name="copyright">© 2026 Daniel Reitz</string>
+    <string name="osm_attribution">Straßendaten © OpenStreetMap-Mitwirkende (ODbL)</string>
+    <string name="action_exit">App beenden</string>
     <string name="action_test_cue">Hinweis testen</string>
     <string name="permission_location_denied">Ohne Standortzugriff kann CoastHint die Geschwindigkeit nicht messen.</string>
 
@@ -67,6 +70,11 @@
     <string name="debug_d_coast">d_coast</string>
     <string name="debug_d_trigger">d_coast + Marge</string>
     <string name="debug_last_cue">Letzter Hinweis</string>
+    <string name="debug_next_camera">Nächster Blitzer</string>
+    <string name="debug_last_camera_warning">Letzte Blitzerwarnung</string>
+    <string name="debug_last_camera_warning_value">%1$s vorher, vor %2$s</string>
+    <string name="debug_last_warning">Letzte Tempowarnung</string>
+    <string name="debug_last_warning_value">Limit %1$d, vor %2$s</string>
     <string name="debug_last_cue_value">%1$s, vor %2$s</string>
     <string name="debug_voice">Letzte Ansagen von OsmAnd</string>
     <string name="debug_service_off">Hinweise sind aus – Werte erscheinen nach dem Start.</string>
@@ -74,6 +82,8 @@
     <!-- Distances are rounded to 50 m steps and never below 50 m, so "Metern" is always right. -->
     <string name="speech_turn" tools:ignore="PluralsCandidate">Gas weg – Kurve in %1$d Metern</string>
     <string name="speech_roundabout" tools:ignore="PluralsCandidate">Gas weg – Kreisverkehr in %1$d Metern</string>
+    <string name="speech_camera" tools:ignore="PluralsCandidate">Achtung, Blitzer in %1$d Metern</string>
+    <string name="speech_speeding">Zu schnell – erlaubt sind %1$d</string>
     <string name="speech_limit" tools:ignore="PluralsCandidate">Gas weg – %1$d in %2$d Metern</string>
 
     <string name="nav_settings">Einstellungen</string>
@@ -106,6 +116,17 @@
     <string name="settings_speech">Sprachansage</string>
     <string name="settings_speech_hint">Braucht eine deutsche Stimme in der Sprachausgabe des Handys. Fehlt sie, kommt stattdessen der Ton.</string>
     <string name="settings_vibration">Vibration</string>
+    <string name="settings_section_speed_warning">Geschwindigkeitswarnung</string>
+    <string name="settings_speed_warning">Warnen, wenn ich zu schnell fahre</string>
+    <string name="settings_speed_warning_tolerance">Ab so viel über dem Limit</string>
+    <string name="action_test_warning">Warnung testen</string>
+    <string name="settings_section_cameras">Blitzer</string>
+    <string name="settings_cameras">Vor fest installierten Blitzern warnen</string>
+    <string name="settings_cameras_hint">Nur feste Blitzer aus OpenStreetMap, keine mobilen Kontrollen. In Deutschland und der Schweiz ist die Nutzung während der Fahrt verboten.</string>
+    <string name="cameras_legal_title">Rechtlicher Hinweis</string>
+    <string name="cameras_legal_text">Warnungen vor Geschwindigkeitskontrollen sind nicht überall erlaubt. In Deutschland (§ 23 Abs. 1c StVO) und der Schweiz (Art. 98a SVG) ist es verboten, sie während der Fahrt zu nutzen. Informiere dich über die Regeln im jeweiligen Land. Du bist selbst dafür verantwortlich, die Warnung nur dort einzuschalten, wo sie erlaubt ist.\n\nDie Daten stammen aus OpenStreetMap und können unvollständig oder veraltet sein.</string>
+    <string name="cameras_legal_confirm">Verstanden, einschalten</string>
+    <string name="cameras_legal_cancel">Abbrechen</string>
     <string name="settings_section_data">Daten</string>
     <string name="settings_trip_log">Fahrt-Log (CSV) aufzeichnen</string>
     <string name="settings_overpass">Overpass-Server</string>

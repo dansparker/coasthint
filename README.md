@@ -14,6 +14,9 @@ damit man ausrollen kann statt zu bremsen (Sprit sparen, Bremsen schonen).
   der Hinweis kommt, sobald die Distanz zum Ereignis in diesen Bereich fällt.
   Optional mit kalibriertem Modell `a(v) = c0 + c2 · v²` (Roll- und Luftwiderstand)
 - Ausgabe als kurzer Ton (duckt OsmAnd-Ansagen nur), optional Sprachansage und Vibration
+- Optional: Warnung bei Überschreitung des Limits (Standard ab 7 km/h darüber)
+- Optional: Warnung vor fest installierten Blitzern aus OpenStreetMap (standardmäßig aus;
+  in Deutschland und der Schweiz ist die Nutzung während der Fahrt verboten)
 
 ## Bedienung
 
@@ -62,6 +65,8 @@ Das fertige Programm liegt dann in `tools/roaddb-builder/build/install/roaddb-bu
    `set ROADDB_BUILDER_OPTS=-Xmx8g`.
 3. Die `.db`-Dateien aufs Handy kopieren und in CoastHint unter **Offline-Daten** importieren.
    Ein erneuter Import desselben Landes ersetzt die alte Datei.
+   Blitzer sind erst ab Dateiformat 2 enthalten: ältere Dateien funktionieren weiter, für
+   Blitzer-Warnungen bitte neu erzeugen.
 
 Unter **Einstellungen → Tempolimits aus** steht standardmäßig „Automatisch“: offline, wo eine
 installierte Datei die Position abdeckt (auch über Grenzen hinweg, wenn mehrere Länder
@@ -83,3 +88,10 @@ Module: `app` (Android-App), `roaddb` (Dateiformat der Offline-Datenbank, reines
 
 Die App gibt nur Hinweise und greift nie ins Fahrzeug ein. Während der Fahrt ist keine
 Bedienung nötig; Einstellungen sind nur im Stand zugänglich.
+
+## Copyright
+
+© 2026 Daniel Reitz
+
+Straßendaten und Blitzer-Standorte © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende,
+verfügbar unter der Open Database License (ODbL).

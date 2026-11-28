@@ -11,6 +11,8 @@ data class SpeedLimitInfo(
     val current: Maxspeed? = null,
     /** First place ahead where the limit drops below the own speed. */
     val ahead: UpcomingEvent.SpeedLimit? = null,
+    /** Nearest fixed speed camera on the road ahead. */
+    val camera: CameraAhead? = null,
 )
 
 sealed interface SpeedLimitStatus {

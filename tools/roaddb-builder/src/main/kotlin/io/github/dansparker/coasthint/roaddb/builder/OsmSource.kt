@@ -10,7 +10,8 @@ interface OsmSource {
     /** Ways having at least one of [wantedKeys]; only those tags are passed on. */
     fun readWays(wantedKeys: Set<String>, handler: (id: Long, tags: Map<String, String>, nodeIds: LongArray) -> Unit)
 
-    fun readNodes(handler: (id: Long, lat: Double, lon: Double) -> Unit)
+    /** All nodes; [tags] holds only the [wantedKeys] a node has (usually none). */
+    fun readNodes(wantedKeys: Set<String>, handler: (id: Long, lat: Double, lon: Double, tags: Map<String, String>) -> Unit)
 }
 
 /** Reads an `.osm.pbf` file. Each read is a full pass over the file. */
@@ -42,22 +43,46 @@ class PbfOsmSource(private val file: File) : OsmSource {
         }
     })
 
-    override fun readNodes(handler: (id: Long, lat: Double, lon: Double) -> Unit) = parse(object : Parser() {
+    override fun readNodes(
+        wantedKeys: Set<String>,
+        handler: (id: Long, lat: Double, lon: Double, tags: Map<String, String>) -> Unit,
+    ) = parse(object : Parser() {
         override fun parseDense(nodes: Osmformat.DenseNodes) {
-            // Ids and coordinates are delta-coded.
+            // Ids and coordinates are delta-coded. Tags of all nodes are in one list
+            // (key, value, key, value, …, 0 per node), or the list is empty if no node has tags.
             var id = 0L
             var lat = 0L
             var lon = 0L
+            var kv = 0
+            val hasTags = nodes.keysValsCount > 0
             for (i in 0 until nodes.idCount) {
                 id += nodes.getId(i)
                 lat += nodes.getLat(i)
                 lon += nodes.getLon(i)
-                handler(id, parseLat(lat), parseLon(lon))
+                var tags: MutableMap<String, String>? = null
+                if (hasTags) {
+                    while (nodes.getKeysVals(kv) != 0) {
+                        val key = getStringById(nodes.getKeysVals(kv))
+                        if (key in wantedKeys) {
+                            val map = tags ?: HashMap<String, String>().also { tags = it }
+                            map[key] = getStringById(nodes.getKeysVals(kv + 1))
+                        }
+                        kv += 2
+                    }
+                    kv++ // the 0 that ends this node's tags
+                }
+                handler(id, parseLat(lat), parseLon(lon), tags ?: emptyMap())
             }
         }
 
         override fun parseNodes(nodes: List<Osmformat.Node>) {
-            for (node in nodes) handler(node.id, parseLat(node.lat), parseLon(node.lon))
+            for (node in nodes) {
+                val tags = (0 until node.keysCount)
+                    .map { getStringById(node.getKeys(it)) to getStringById(node.getVals(it)) }
+                    .filter { it.first in wantedKeys }
+                    .toMap()
+                handler(node.id, parseLat(node.lat), parseLon(node.lon), tags)
+            }
         }
     })
 

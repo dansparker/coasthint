@@ -24,12 +24,16 @@ class ToneCueOutput(context: Context) : CueOutput {
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
-    private val pcm = Chime.render(Chime.DESCENDING, SAMPLE_RATE)
-    private val durationMillis = pcm.size * 1000L / SAMPLE_RATE
+    private val chime = Chime.render(Chime.DESCENDING, SAMPLE_RATE)
+    private val warning = Chime.render(Chime.WARNING, SAMPLE_RATE)
 
     override suspend fun announce(cue: Assessment) = playChime()
 
-    suspend fun playChime() {
+    suspend fun playChime() = play(chime)
+
+    suspend fun playWarning() = play(warning)
+
+    private suspend fun play(pcm: ShortArray) {
         val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attributes)
             .build()
@@ -50,7 +54,7 @@ class ToneCueOutput(context: Context) : CueOutput {
         try {
             track.write(pcm, 0, pcm.size)
             track.play()
-            delay(durationMillis + TAIL_MILLIS)
+            delay(pcm.size * 1000L / SAMPLE_RATE + TAIL_MILLIS)
         } finally {
             track.release()
             audioManager.abandonAudioFocusRequest(focus)

@@ -26,6 +26,9 @@ class RoadDbFile(val file: File, private val open: (path: String) -> SQLiteConne
     fun waysIn(box: Bounds): List<StoredWay> = ensureOpen().waysIn(box)
 
     @Synchronized
+    fun camerasIn(box: Bounds): List<StoredCamera> = ensureOpen().camerasIn(box)
+
+    @Synchronized
     override fun close() {
         connection?.close()
         connection = null

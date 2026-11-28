@@ -54,6 +54,14 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Plays the speed warning ("Zu schnell – erlaubt sind 50") the way it is configured. */
+    fun playTestWarning() {
+        viewModelScope.launch {
+            testOutput.settings = settings.value?.output ?: OutputSettings()
+            testOutput.warnSpeeding(50)
+        }
+    }
+
     override fun onCleared() {
         testOutput.shutdown()
     }

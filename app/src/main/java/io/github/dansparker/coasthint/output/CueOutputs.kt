@@ -19,7 +19,9 @@ class VibrationCueOutput(context: Context) : CueOutput {
             context.getSystemService(Vibrator::class.java)
         }
 
-    override suspend fun announce(cue: Assessment) {
+    override suspend fun announce(cue: Assessment) = vibrate()
+
+    fun vibrate() {
         if (vibrator.hasVibrator()) {
             vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 120, 100, 120), -1))
         }
@@ -53,6 +55,22 @@ class CueOutputs(private val context: Context) : CueOutput {
                 if (!spoken) tone.announce(cue)
             }
         }
+    }
+
+    /** Too fast: spoken "Zu schnell – erlaubt sind 50", or the warning beeps. */
+    suspend fun warnSpeeding(limitKmh: Int) {
+        val s = settings
+        if (s.vibration) vibration.vibrate()
+        val spoken = s.sound == CueSound.SPEECH && speech?.let { it.speak(it.warningText(limitKmh)) } == true
+        if (!spoken) tone.playWarning()
+    }
+
+    /** Fixed speed camera ahead: spoken "Achtung, Blitzer in 300 Metern", or the warning beeps. */
+    suspend fun warnCamera(distanceM: Double) {
+        val s = settings
+        if (s.vibration) vibration.vibrate()
+        val spoken = s.sound == CueSound.SPEECH && speech?.let { it.speak(it.cameraText(distanceM)) } == true
+        if (!spoken) tone.playWarning()
     }
 
     fun shutdown() {

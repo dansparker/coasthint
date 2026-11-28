@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.dansparker.coasthint.core.CoastMeasurement
 import io.github.dansparker.coasthint.core.CoastMode
 import io.github.dansparker.coasthint.core.CoastSettings
+import io.github.dansparker.coasthint.core.SpeedWarningSettings
+import io.github.dansparker.coasthint.speedlimit.SpeedCameraSettings
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +53,8 @@ class SettingsRepositoryTest {
             roundaboutTargetKmh = 35.0,
         ),
         output = OutputSettings(sound = CueSound.SPEECH, vibration = true),
+        speedWarning = SpeedWarningSettings(enabled = false, toleranceKmh = 10.0),
+        speedCameras = SpeedCameraSettings(enabled = true),
         speedLimitSource = SpeedLimitSource.OFFLINE,
         overpassServer = "https://overpass.example.org/api/interpreter",
         tripLogEnabled = false,

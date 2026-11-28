@@ -24,6 +24,7 @@ import io.github.dansparker.coasthint.core.CalibrationSample
 import io.github.dansparker.coasthint.core.CoastAdvisor
 import io.github.dansparker.coasthint.core.Evaluation
 import io.github.dansparker.coasthint.core.SpeedFilter
+import io.github.dansparker.coasthint.core.SpeedingMonitor
 import io.github.dansparker.coasthint.core.mpsToKmh
 import io.github.dansparker.coasthint.location.GpsSpeedSource
 import io.github.dansparker.coasthint.location.PositionFix
@@ -41,6 +42,7 @@ import io.github.dansparker.coasthint.speedlimit.OfflineLoader
 import io.github.dansparker.coasthint.speedlimit.OfflineRoads
 import io.github.dansparker.coasthint.speedlimit.OverpassLoader
 import io.github.dansparker.coasthint.speedlimit.SelectingLoader
+import io.github.dansparker.coasthint.speedlimit.SpeedCameraMonitor
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitProvider
 import io.github.dansparker.coasthint.ui.describeEvent
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +67,8 @@ class CoastHintService : LifecycleService() {
     private lateinit var tripLogger: TripLogger
     private val advisor = CoastAdvisor()
     private val speedFilter = SpeedFilter()
+    private val speedingMonitor = SpeedingMonitor()
+    private val cameraMonitor = SpeedCameraMonitor()
     private val cueLock = Mutex()
     private var settings = AppSettings()
     private var calibrationSamples: MutableList<CalibrationSample>? = null
@@ -154,6 +158,8 @@ class CoastHintService : LifecycleService() {
         val wasLogging = tripLogger.currentFile != null
         settings = new
         advisor.settings = new.effectiveCoast
+        speedingMonitor.settings = new.speedWarning
+        cameraMonitor.settings = new.speedCameras
         cueOutputs.settings = new.output
         if (new.tripLogEnabled && !wasLogging) {
             tripLogger.start(System.currentTimeMillis())
@@ -176,16 +182,28 @@ class CoastHintService : LifecycleService() {
         val evaluation = advisor.evaluate(driving, nav?.info, speedLimit.ahead)
         // No cues while measuring: the driver is already coasting on purpose.
         val cue = evaluation.cue?.takeIf { calibrationSamples == null }
+        val limitKmh = (speedLimit.current as? Maxspeed.Limit)?.kmh
+        val warning = speedingMonitor.update(fix.elapsedMillis, driving, limitKmh)?.takeIf { calibrationSamples == null }
+        val camera = cameraMonitor.update(speedLimit.camera, driving.speedMps)
+        val now = SystemClock.elapsedRealtime()
         CoastHintRuntime.update {
             it.copy(
                 driving = driving,
                 speedLimit = speedLimit,
                 evaluation = evaluation,
-                lastCue = cue?.let { c -> CueRecord(c.event, SystemClock.elapsedRealtime()) } ?: it.lastCue,
+                lastCue = cue?.let { c -> CueRecord(c.event, now) } ?: it.lastCue,
+                lastSpeedWarning = warning?.let { w -> SpeedWarningRecord(w, now) } ?: it.lastSpeedWarning,
+                lastCameraWarning = camera?.let { c -> CameraWarningRecord(c.distanceM, now) } ?: it.lastCameraWarning,
             )
         }
-        if (cue != null) {
-            lifecycleScope.launch { cueLock.withLock { cueOutputs.announce(cue) } }
+        if (cue != null || warning != null || camera != null) {
+            lifecycleScope.launch {
+                cueLock.withLock {
+                    cue?.let { cueOutputs.announce(it) }
+                    warning?.let { cueOutputs.warnSpeeding(it) }
+                    camera?.let { cueOutputs.warnCamera(it.distanceM) }
+                }
+            }
         }
         tripLogger.append(
             TripLogEntry(
@@ -199,6 +217,8 @@ class CoastHintService : LifecycleService() {
                 navDistanceM = nav?.info?.distanceToM,
                 navTurnType = nav?.info?.turnType,
                 evaluation = evaluation.copy(cue = cue),
+                speedWarning = warning != null,
+                cameraWarning = camera != null,
             ),
         )
         refreshNotification()

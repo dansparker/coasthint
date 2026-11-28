@@ -48,10 +48,12 @@ class CorridorSpeedLimitProvider(
         if (bearing == null) return SpeedLimitInfo()
         val net = network
         val match = matcher.match(net, position, bearing) ?: return SpeedLimitInfo()
+        val path = lookAhead.path(net, match)
         return SpeedLimitInfo(
             road = match.way,
             current = match.way.maxspeed(match.forward),
-            ahead = lookAhead.nextLowerLimit(net, match, speedKmh),
+            ahead = lookAhead.lowerLimitOn(path, speedKmh),
+            camera = lookAhead.camerasOn(path, net.cameras).firstOrNull(),
         )
     }
 

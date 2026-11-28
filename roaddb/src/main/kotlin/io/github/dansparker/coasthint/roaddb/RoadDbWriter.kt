@@ -11,7 +11,9 @@ import androidx.sqlite.execSQL
 class RoadDbWriter(private val connection: SQLiteConnection) {
     private val insertWay: SQLiteStatement
     private val insertIndex: SQLiteStatement
+    private val insertCamera: SQLiteStatement
     private var count = 0
+    private var cameraCount = 0
     private var minLat = Int.MAX_VALUE
     private var minLon = Int.MAX_VALUE
     private var maxLat = Int.MIN_VALUE
@@ -29,6 +31,24 @@ class RoadDbWriter(private val connection: SQLiteConnection) {
         insertIndex = connection.prepare(
             "INSERT INTO way_index(id, min_lat, max_lat, min_lon, max_lon) VALUES (?, ?, ?, ?, ?)",
         )
+        val cameraColumns = RoadDbFormat.CAMERA_TAG_KEYS.joinToString("") { ", " + RoadDbFormat.column(it) }
+        val cameraPlaceholders = RoadDbFormat.CAMERA_TAG_KEYS.joinToString("") { ", ?" }
+        insertCamera = connection.prepare(
+            "INSERT OR REPLACE INTO cameras(id, lat_e7, lon_e7$cameraColumns) VALUES (?, ?, ?$cameraPlaceholders)",
+        )
+    }
+
+    fun addCamera(camera: StoredCamera) {
+        insertCamera.bindLong(1, camera.id)
+        insertCamera.bindLong(2, camera.latE7.toLong())
+        insertCamera.bindLong(3, camera.lonE7.toLong())
+        RoadDbFormat.CAMERA_TAG_KEYS.forEachIndexed { i, key ->
+            val value = camera.tags[key]
+            if (value == null) insertCamera.bindNull(i + 4) else insertCamera.bindText(i + 4, value)
+        }
+        insertCamera.step()
+        insertCamera.reset()
+        cameraCount++
     }
 
     fun add(way: StoredWay) {
@@ -65,6 +85,7 @@ class RoadDbWriter(private val connection: SQLiteConnection) {
             RoadDbFormat.Meta.SOURCE to source,
             RoadDbFormat.Meta.CREATED to created,
             RoadDbFormat.Meta.WAY_COUNT to count.toString(),
+            RoadDbFormat.Meta.CAMERA_COUNT to cameraCount.toString(),
             RoadDbFormat.Meta.MIN_LAT to (minLat / StoredWay.E7).toString(),
             RoadDbFormat.Meta.MIN_LON to (minLon / StoredWay.E7).toString(),
             RoadDbFormat.Meta.MAX_LAT to (maxLat / StoredWay.E7).toString(),
@@ -80,6 +101,7 @@ class RoadDbWriter(private val connection: SQLiteConnection) {
         }
         insertWay.close()
         insertIndex.close()
+        insertCamera.close()
         connection.execSQL("COMMIT")
     }
 }

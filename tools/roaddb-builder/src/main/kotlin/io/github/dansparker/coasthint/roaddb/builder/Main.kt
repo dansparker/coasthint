@@ -68,8 +68,8 @@ private fun convert(job: BuildJob) {
         if (!temp.renameTo(job.output)) error("cannot rename $temp")
         val seconds = (System.nanoTime() - started) / 1e9
         println(
-            "  Done in %.0f s: %d ways, %d nodes, %.1f MB".format(
-                seconds, stats.waysWritten, stats.nodes, job.output.length() / 1e6,
+            "  Done in %.0f s: %d ways, %d nodes, %d speed cameras, %.1f MB".format(
+                seconds, stats.waysWritten, stats.nodes, stats.cameras, job.output.length() / 1e6,
             ),
         )
     } finally {

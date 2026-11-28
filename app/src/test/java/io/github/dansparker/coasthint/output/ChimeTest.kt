@@ -43,6 +43,22 @@ class ChimeTest {
         assertEquals(784.0, second, 15.0)
     }
 
+    @Test
+    fun `warning is three separate beeps`() {
+        val pcm = Chime.render(Chime.WARNING, sampleRate)
+        // Count sounding stretches separated by silence
+        var beeps = 0
+        var sounding = false
+        val window = sampleRate / 200 // 5 ms
+        for (start in pcm.indices step window) {
+            val loud = (start until minOf(start + window, pcm.size)).any { abs(pcm[it].toInt()) > 1_000 }
+            if (loud && !sounding) beeps++
+            sounding = loud
+        }
+        assertEquals(3, beeps)
+        assertEquals((110 * 3 + 70 * 2) * sampleRate / 1000, pcm.size)
+    }
+
     /** Estimates the frequency from the number of sign changes. */
     private fun frequency(samples: ShortArray): Double {
         val signs = samples.filter { it.toInt() != 0 }.map { it > 0 }

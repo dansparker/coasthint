@@ -2,6 +2,7 @@ package io.github.dansparker.coasthint.speedlimit
 
 import io.github.dansparker.coasthint.roaddb.Bounds
 import io.github.dansparker.coasthint.roaddb.RoadDbLibrary
+import io.github.dansparker.coasthint.roaddb.StoredCamera
 import io.github.dansparker.coasthint.roaddb.StoredWay
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -44,8 +45,8 @@ class OfflineLoader(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : CorridorLoader {
     override suspend fun load(request: CorridorRequest): LoadedRoads = withContext(ioDispatcher) {
-        val ways = database.waysIn(corridorBounds(request.corridor, request.radiusM))
-        LoadedRoads(roadNetworkOf(ways), RoadDataSource.OFFLINE)
+        val box = corridorBounds(request.corridor, request.radiusM)
+        LoadedRoads(roadNetworkOf(database.waysIn(box), database.camerasIn(box)), RoadDataSource.OFFLINE)
     }
 }
 
@@ -98,11 +99,12 @@ fun corridorBounds(corridor: List<LatLon>, radiusM: Int): Bounds {
 private const val METERS_PER_DEGREE = 111_320.0
 
 /** Turns stored ways into the same [RoadNetwork] the online path produces. */
-fun roadNetworkOf(ways: List<StoredWay>): RoadNetwork {
+fun roadNetworkOf(ways: List<StoredWay>, cameras: List<StoredCamera> = emptyList()): RoadNetwork {
     val nodes = HashMap<Long, LatLon>()
     val roads = ways.map { way ->
         for (i in way.nodeIds.indices) nodes[way.nodeIds[i]] = LatLon(way.lat(i), way.lon(i))
         RoadWay.fromTags(way.id, way.nodeIds.toList(), way.tags)
     }
-    return RoadNetwork(roads, nodes)
+    val speedCameras = cameras.map { SpeedCamera.fromTags(it.id, LatLon(it.lat, it.lon), it.tags) }
+    return RoadNetwork(roads, nodes, speedCameras)
 }

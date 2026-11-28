@@ -13,6 +13,14 @@ object Chime {
     /** Two descending tones (C6 → G5), soft attack and decay. */
     val DESCENDING = listOf(Note(1046.5, 150), Note(784.0, 280))
 
+    /** Speed warning: three short high beeps (E6), clearly different from the coast cue. */
+    val WARNING = listOf(
+        Note(1318.5, 110), Note(PAUSE, 70), Note(1318.5, 110), Note(PAUSE, 70), Note(1318.5, 110),
+    )
+
+    /** Frequency 0 renders silence. */
+    const val PAUSE = 0.0
+
     private const val ATTACK_MS = 8.0
     private const val RELEASE_MS = 25.0
     private const val DECAY_PER_S = 4.0

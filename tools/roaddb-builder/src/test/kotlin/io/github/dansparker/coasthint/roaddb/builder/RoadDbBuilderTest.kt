@@ -16,6 +16,7 @@ class RoadDbBuilderTest {
     private class MemorySource(
         val ways: List<Triple<Long, Map<String, String>, LongArray>>,
         val nodes: Map<Long, Pair<Double, Double>>,
+        val nodeTags: Map<Long, Map<String, String>> = emptyMap(),
     ) : OsmSource {
         override fun readWays(wantedKeys: Set<String>, handler: (Long, Map<String, String>, LongArray) -> Unit) {
             ways.forEach { (id, tags, nodeIds) ->
@@ -24,8 +25,8 @@ class RoadDbBuilderTest {
             }
         }
 
-        override fun readNodes(handler: (Long, Double, Double) -> Unit) {
-            nodes.forEach { (id, p) -> handler(id, p.first, p.second) }
+        override fun readNodes(wantedKeys: Set<String>, handler: (Long, Double, Double, Map<String, String>) -> Unit) {
+            nodes.forEach { (id, p) -> handler(id, p.first, p.second, nodeTags[id].orEmpty().filterKeys { it in wantedKeys }) }
         }
     }
 
@@ -45,6 +46,13 @@ class RoadDbBuilderTest {
             14L to (48.2040000 to 16.3720000),
             15L to (48.2050000 to 16.3730000),
             16L to (48.2060000 to 16.3740000),
+            // A speed camera beside the road and a bus stop
+            50L to (48.2015000 to 16.3700500),
+            51L to (48.2025000 to 16.3700500),
+        ),
+        nodeTags = mapOf(
+            50L to mapOf("highway" to "speed_camera", "direction" to "forward", "maxspeed" to "70", "ref" to "X1"),
+            51L to mapOf("highway" to "bus_stop", "name" to "Hauptplatz"),
         ),
     )
 
@@ -57,7 +65,7 @@ class RoadDbBuilderTest {
     @Test
     fun `keeps only complete drivable ways`(@TempDir dir: File) {
         val (file, stats) = build(dir)
-        assertEquals(BuildStats(waysWritten = 2, waysSkipped = 1, nodes = 5), stats)
+        assertEquals(BuildStats(waysWritten = 2, waysSkipped = 1, nodes = 5, cameras = 1), stats)
         driver.open(file.path).use { connection ->
             val ways = RoadDbReader(connection).waysIn(Bounds(48.0, 16.0, 49.0, 17.0))
             assertEquals(listOf(1L, 2L), ways.map { it.id }.sorted())
@@ -82,6 +90,17 @@ class RoadDbBuilderTest {
         driver.open(file.path).use { connection ->
             val ways = RoadDbReader(connection).waysIn(Bounds(48.0, 16.0, 49.0, 17.0)).associateBy { it.id }
             assertEquals(ways.getValue(1).nodeIds.last(), ways.getValue(2).nodeIds.first())
+        }
+    }
+
+    @Test
+    fun `speed cameras are stored with direction and limit`(@TempDir dir: File) {
+        val (file, _) = build(dir)
+        driver.open(file.path).use { connection ->
+            val camera = RoadDbReader(connection).camerasIn(Bounds(48.0, 16.0, 49.0, 17.0)).single()
+            assertEquals(50L, camera.id)
+            assertEquals(482_015_000, camera.latE7)
+            assertEquals(mapOf("direction" to "forward", "maxspeed" to "70"), camera.tags)
         }
     }
 

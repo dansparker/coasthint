@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +42,7 @@ import io.github.dansparker.coasthint.osmand.OsmAndPermissions
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
 import io.github.dansparker.coasthint.service.BatteryOptimization
 import io.github.dansparker.coasthint.service.LiveState
+import io.github.dansparker.coasthint.speedlimit.SpeedLimitStatus
 
 internal enum class Screen { STATUS, SETTINGS, CALIBRATION, TRIPS, OFFLINE, DEBUG }
 
@@ -193,7 +195,15 @@ internal fun StatusScreen(
                 stringResource(if (state.running) R.string.service_running else R.string.service_stopped),
                 style = MaterialTheme.typography.titleMedium,
             )
-            if (state.running) Text(osmAndStatusText(state.osmAnd))
+            if (state.running) {
+                Text(osmAndStatusText(state.osmAnd))
+                // Without loaded speed limits there are no coast cues for them: show why at a glance.
+                val limits = state.speedLimitStatus
+                Text(
+                    speedLimitStatusText(limits),
+                    color = if (limits is SpeedLimitStatus.Failed) MaterialTheme.colorScheme.error else Color.Unspecified,
+                )
+            }
             if (state.running && state.gpsLost) {
                 Text(stringResource(R.string.gps_lost), color = MaterialTheme.colorScheme.error)
             }

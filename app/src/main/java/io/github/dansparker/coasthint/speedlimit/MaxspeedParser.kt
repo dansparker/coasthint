@@ -14,6 +14,7 @@ object MaxspeedParser {
     private const val WALK_KMH = 7
     private const val KMH_PER_MPH = 1.609344
 
+    /** Legal default limits behind OSM's implicit values, e.g. maxspeed=CH:rural. */
     private val implicit = mapOf(
         "AT:urban" to Maxspeed.Limit(50),
         "AT:rural" to Maxspeed.Limit(100),
@@ -24,6 +25,20 @@ object MaxspeedParser {
         "DE:rural" to Maxspeed.Limit(100),
         "DE:motorway" to Maxspeed.Unlimited,
         "DE:living_street" to Maxspeed.Limit(WALK_KMH),
+        "CH:urban" to Maxspeed.Limit(50),
+        "CH:rural" to Maxspeed.Limit(80),
+        "CH:trunk" to Maxspeed.Limit(100),
+        "CH:motorway" to Maxspeed.Limit(120),
+        "LI:urban" to Maxspeed.Limit(50),
+        "LI:rural" to Maxspeed.Limit(80),
+        "IT:urban" to Maxspeed.Limit(50),
+        "IT:rural" to Maxspeed.Limit(90),
+        "IT:trunk" to Maxspeed.Limit(110),
+        "IT:motorway" to Maxspeed.Limit(130),
+        "FR:urban" to Maxspeed.Limit(50),
+        "FR:rural" to Maxspeed.Limit(80),
+        "FR:trunk" to Maxspeed.Limit(110),
+        "FR:motorway" to Maxspeed.Limit(130),
         "walk" to Maxspeed.Limit(WALK_KMH),
         "none" to Maxspeed.Unlimited,
     )

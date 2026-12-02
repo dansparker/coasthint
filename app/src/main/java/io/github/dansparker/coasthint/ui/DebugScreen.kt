@@ -131,7 +131,7 @@ fun DebugScreen(state: LiveState, onClose: () -> Unit) {
 }
 
 @Composable
-private fun speedLimitStatusText(status: SpeedLimitStatus): String = when (status) {
+internal fun speedLimitStatusText(status: SpeedLimitStatus): String = when (status) {
     SpeedLimitStatus.Idle -> stringResource(R.string.limit_status_idle)
     SpeedLimitStatus.Loading -> stringResource(R.string.limit_status_loading)
     is SpeedLimitStatus.Ready -> stringResource(

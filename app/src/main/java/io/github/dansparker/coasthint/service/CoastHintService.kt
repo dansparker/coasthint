@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -26,6 +27,7 @@ import io.github.dansparker.coasthint.core.Evaluation
 import io.github.dansparker.coasthint.core.SpeedFilter
 import io.github.dansparker.coasthint.core.SpeedingMonitor
 import io.github.dansparker.coasthint.core.mpsToKmh
+import io.github.dansparker.coasthint.location.GpsHealth
 import io.github.dansparker.coasthint.location.GpsSpeedSource
 import io.github.dansparker.coasthint.location.PositionFix
 import io.github.dansparker.coasthint.log.TripLogEntry
@@ -43,9 +45,11 @@ import io.github.dansparker.coasthint.speedlimit.OfflineRoads
 import io.github.dansparker.coasthint.speedlimit.OverpassLoader
 import io.github.dansparker.coasthint.speedlimit.SelectingLoader
 import io.github.dansparker.coasthint.speedlimit.SpeedCameraMonitor
+import io.github.dansparker.coasthint.speedlimit.SpeedLimitStatus
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitProvider
 import io.github.dansparker.coasthint.ui.describeEvent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -73,6 +77,9 @@ class CoastHintService : LifecycleService() {
     private var settings = AppSettings()
     private var calibrationSamples: MutableList<CalibrationSample>? = null
     private var started = false
+    private val gpsHealth = GpsHealth()
+    private var pipelineStartMillis = 0L
+    private var fixesWithoutSpeed = 0
     private var shownNotificationText: String? = null
 
     override fun onCreate() {
@@ -128,6 +135,7 @@ class CoastHintService : LifecycleService() {
 
     private fun startPipeline() {
         CoastHintRuntime.update { it.copy(running = true) }
+        pipelineStartMillis = SystemClock.elapsedRealtime()
         osmAnd.start()
         lifecycleScope.launch {
             settingsRepository.settings.collect(::applySettings)
@@ -135,6 +143,7 @@ class CoastHintService : LifecycleService() {
         lifecycleScope.launch {
             osmAnd.status.collect { status ->
                 CoastHintRuntime.update { it.copy(osmAnd = status) }
+                tripLogger.note("OsmAnd: $status")
                 refreshNotification()
             }
         }
@@ -147,10 +156,23 @@ class CoastHintService : LifecycleService() {
             }
         }
         lifecycleScope.launch {
-            speedLimits.status.collect { status -> CoastHintRuntime.update { it.copy(speedLimitStatus = status) } }
+            speedLimits.status.collect { status ->
+                CoastHintRuntime.update { it.copy(speedLimitStatus = status) }
+                if (status !is SpeedLimitStatus.Loading) tripLogger.note("Speed limits: $status")
+            }
         }
         lifecycleScope.launch {
             GpsSpeedSource(this@CoastHintService).fixes().collect(::onFix)
+        }
+        lifecycleScope.launch {
+            while (true) {
+                delay(GPS_CHECK_MILLIS)
+                if (gpsHealth.check(SystemClock.elapsedRealtime(), pipelineStartMillis)) {
+                    tripLogger.note("GPS lost: no position for 10 s")
+                    CoastHintRuntime.update { it.copy(gpsLost = true) }
+                    refreshNotification()
+                }
+            }
         }
     }
 
@@ -163,13 +185,30 @@ class CoastHintService : LifecycleService() {
         cueOutputs.settings = new.output
         if (new.tripLogEnabled && !wasLogging) {
             tripLogger.start(System.currentTimeMillis())
+            tripLogger.note(
+                "Start: version ${appVersion()}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}, " +
+                    "battery optimization " + (if (BatteryOptimization.isIgnored(this)) "off" else "ON (may stop GPS in background)") +
+                    ", speed limits from ${new.speedLimitSource}",
+            )
         } else if (!new.tripLogEnabled && wasLogging) {
             tripLogger.stop()
         }
     }
 
     private fun onFix(fix: PositionFix) {
-        val speed = fix.speedMps ?: return
+        gpsHealth.onFix(SystemClock.elapsedRealtime())?.let { gapMillis ->
+            tripLogger.note("GPS back after ${gapMillis / 1000} s")
+            CoastHintRuntime.update { it.copy(gpsLost = false) }
+            refreshNotification()
+        }
+        val speed = fix.speedMps
+        if (speed == null) {
+            // Positions without speed (network location, poor GPS) cannot drive the advice.
+            if (fixesWithoutSpeed++ % NO_SPEED_NOTE_EVERY == 0) {
+                tripLogger.note("Position without speed (accuracy ${fix.accuracyM?.toInt() ?: "?"} m), $fixesWithoutSpeed so far")
+            }
+            return
+        }
         calibrationSamples?.let { samples ->
             samples += CalibrationSample(fix.elapsedMillis, speed)
             CoastHintRuntime.update { it.copy(calibration = it.calibration.copy(samples = samples.size)) }
@@ -244,6 +283,9 @@ class CoastHintService : LifecycleService() {
         }
     }
 
+    private fun appVersion(): String =
+        runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
+
     private fun refreshNotification() {
         val state = CoastHintRuntime.state.value
         val osmAndText = getString(
@@ -254,7 +296,8 @@ class CoastHintService : LifecycleService() {
             Maxspeed.Unlimited -> getString(R.string.notification_unlimited)
             null -> getString(R.string.notification_limit_unknown)
         }
-        val text = "$osmAndText · $limitText · ${describeNext(state.evaluation)}"
+        val gpsText = if (state.gpsLost) getString(R.string.notification_gps_lost) + " · " else ""
+        val text = "$gpsText$osmAndText · $limitText · ${describeNext(state.evaluation)}"
         if (text == shownNotificationText) return
         shownNotificationText = text
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(text))
@@ -287,6 +330,7 @@ class CoastHintService : LifecycleService() {
 
     override fun onDestroy() {
         osmAnd.stop()
+        tripLogger.note("Stop")
         tripLogger.stop()
         cueOutputs.shutdown()
         CoastHintRuntime.reset()
@@ -303,6 +347,8 @@ class CoastHintService : LifecycleService() {
         private const val NAV_MAX_AGE_MILLIS = 5_000L
         private const val VOICE_LOG_SIZE = 10
         private const val DISTANCE_STEP_M = 10
+        private const val GPS_CHECK_MILLIS = 5_000L
+        private const val NO_SPEED_NOTE_EVERY = 30
 
         fun tripDirectory(context: Context) = File(context.filesDir, "trips")
 

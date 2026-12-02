@@ -31,6 +31,8 @@ data class CalibrationState(
 /** Everything the service knows right now, for the UI and the debug screen. */
 data class LiveState(
     val running: Boolean = false,
+    /** No GPS fix for a while (no signal, or the system throttles the app in the background). */
+    val gpsLost: Boolean = false,
     val osmAnd: OsmAndStatus = OsmAndStatus.Stopped,
     val navigation: NavSample? = null,
     val driving: DrivingState? = null,

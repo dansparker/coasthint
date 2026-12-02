@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -30,12 +32,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dansparker.coasthint.R
 import io.github.dansparker.coasthint.core.kmhToMps
 import io.github.dansparker.coasthint.osmand.OsmAndPermissions
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
+import io.github.dansparker.coasthint.service.BatteryOptimization
 import io.github.dansparker.coasthint.service.LiveState
 
 internal enum class Screen { STATUS, SETTINGS, CALIBRATION, TRIPS, OFFLINE, DEBUG }
@@ -53,6 +57,12 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     val offline by viewModel.offline.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = LocalActivity.current
+    // Re-checked whenever the app comes back to the front, e.g. after the system dialog.
+    var batteryRestricted by remember { mutableStateOf(!BatteryOptimization.isIgnored(context)) }
+    LifecycleResumeEffect(Unit) {
+        batteryRestricted = !BatteryOptimization.isIgnored(context)
+        onPauseOrDispose { }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -99,6 +109,14 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
             onStop = viewModel::stop,
             onTestCue = viewModel::playTestCue,
             onGrantOsmAnd = requestOsmAndAccess,
+            batteryRestricted = batteryRestricted,
+            onLiftBatteryRestriction = {
+                try {
+                    context.startActivity(BatteryOptimization.requestIntent(context))
+                } catch (_: ActivityNotFoundException) {
+                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            },
             onExit = {
                 // Stop the service (and its notification), then close the app and its task.
                 viewModel.stop()
@@ -162,6 +180,8 @@ internal fun StatusScreen(
     onGrantOsmAnd: (String) -> Unit = {},
     grantDialogMissing: Boolean = false,
     onExit: () -> Unit = {},
+    batteryRestricted: Boolean = false,
+    onLiftBatteryRestriction: () -> Unit = {},
 ) {
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
@@ -174,6 +194,15 @@ internal fun StatusScreen(
                 style = MaterialTheme.typography.titleMedium,
             )
             if (state.running) Text(osmAndStatusText(state.osmAnd))
+            if (state.running && state.gpsLost) {
+                Text(stringResource(R.string.gps_lost), color = MaterialTheme.colorScheme.error)
+            }
+            if (batteryRestricted) {
+                Text(stringResource(R.string.battery_restricted), color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = onLiftBatteryRestriction) {
+                    Text(stringResource(R.string.action_battery_unrestricted))
+                }
+            }
             val osmAnd = state.osmAnd
             if (state.running && osmAnd is OsmAndStatus.NotAuthorized) {
                 Text(stringResource(R.string.osmand_grant_explanation), style = MaterialTheme.typography.bodyMedium)

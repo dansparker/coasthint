@@ -101,6 +101,17 @@ class TripLogger(private val directory: File, private val maxFiles: Int = 30) {
         }
     }
 
+    /**
+     * A diagnostic line between the data rows, e.g. "# 19:02:11 GPS lost". CSV readers that
+     * support comments (pandas: comment='#') skip it.
+     */
+    fun note(text: String, wallTimeMillis: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()) {
+        val w = writer ?: return
+        w.write("# " + NOTE_TIME.format(Instant.ofEpochMilli(wallTimeMillis).atZone(zone)) + " " + text.replace('\n', ' '))
+        w.newLine()
+        w.flush()
+    }
+
     fun stop() {
         writer?.close()
         writer = null
@@ -117,6 +128,7 @@ class TripLogger(private val directory: File, private val maxFiles: Int = 30) {
 
     companion object {
         private const val FLUSH_EVERY = 10
+        private val NOTE_TIME = DateTimeFormatter.ofPattern("HH:mm:ss")
         private val FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
 
         fun listTrips(directory: File): List<File> =

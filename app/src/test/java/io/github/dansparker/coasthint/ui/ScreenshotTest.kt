@@ -95,6 +95,15 @@ class ScreenshotTest {
     }
 
     @Test
+    fun statusBatteryRestrictedNoGps() = snap {
+        StatusScreen(
+            driving.copy(gpsLost = true),
+            permissionDenied = false, onStart = {}, onStop = {}, onTestCue = {}, onNavigate = {},
+            batteryRestricted = true,
+        )
+    }
+
+    @Test
     fun statusStopped() = snap {
         StatusScreen(LiveState(), permissionDenied = false, onStart = {}, onStop = {}, onTestCue = {}, onNavigate = {})
     }

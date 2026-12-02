@@ -79,6 +79,19 @@ class TripLoggerTest {
     }
 
     @Test
+    fun `notes go between the rows as comment lines`(@TempDir dir: File) {
+        val logger = TripLogger(dir)
+        logger.start(1_791_200_000_000, utc)
+        logger.note("GPS lost", 1_791_200_005_000, utc)
+        logger.append(entry(1_000))
+        val file = logger.currentFile!!
+        logger.stop()
+        val lines = file.readLines()
+        assertEquals("# 11:33:25 GPS lost", lines[1])
+        assertEquals(3, lines.size)
+    }
+
+    @Test
     fun `keeps only the newest trips`(@TempDir dir: File) {
         val logger = TripLogger(dir, maxFiles = 2)
         listOf(1_000_000_000_000L, 1_100_000_000_000L, 1_200_000_000_000L).forEach {

@@ -18,6 +18,10 @@
     <string name="action_stop">Stoppen</string>
     <string name="copyright">© 2026 Daniel Reitz</string>
     <string name="osm_attribution">Straßendaten © OpenStreetMap-Mitwirkende (ODbL)</string>
+    <string name="gps_lost">Kein GPS-Signal – ohne Position keine Hinweise.</string>
+    <string name="battery_restricted">Android darf CoastHint im Hintergrund zum Akkusparen bremsen. Dann fehlt während der Navigation mit OsmAnd oder Google Maps das GPS und es kommen keine Hinweise.</string>
+    <string name="action_battery_unrestricted">Akku-Einschränkung aufheben</string>
+    <string name="notification_gps_lost">GPS ✗</string>
     <string name="action_exit">App beenden</string>
     <string name="action_test_cue">Hinweis testen</string>
     <string name="permission_location_denied">Ohne Standortzugriff kann CoastHint die Geschwindigkeit nicht messen.</string>

@@ -297,6 +297,7 @@ class CoastHintService : LifecycleService() {
         runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
 
     private fun refreshNotification() {
+        if (!started) return // shutting down: do not post the notification again
         val state = CoastHintRuntime.state.value
         val osmAndText = getString(
             if (state.osmAnd is OsmAndStatus.Connected) R.string.notification_osmand_ok else R.string.notification_osmand_missing,
@@ -339,12 +340,17 @@ class CoastHintService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        started = false
         osmAnd.stop()
         tripLogger.note("Stop")
         tripLogger.stop()
         cueOutputs.shutdown()
         CoastHintRuntime.reset()
         super.onDestroy()
+        // The system removes the foreground notification before onDestroy. Also remove one that was
+        // posted since then; without the service, nothing else could dismiss it.
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
     }
 
     companion object {

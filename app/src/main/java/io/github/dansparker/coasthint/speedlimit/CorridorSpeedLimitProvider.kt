@@ -39,7 +39,7 @@ class CorridorSpeedLimitProvider(
     private var lastFetch: FetchRecord? = null
     private var fetchJob: Job? = null
     private var retryAtMillis = 0L
-    private val backoff = Backoff(initialMillis = 15_000, maxMillis = 300_000)
+    private val backoff = Backoff(initialMillis = 15_000, maxMillis = 60_000)
 
     override fun lookup(fix: PositionFix, speedKmh: Double): SpeedLimitInfo {
         val position = LatLon(fix.lat, fix.lon)

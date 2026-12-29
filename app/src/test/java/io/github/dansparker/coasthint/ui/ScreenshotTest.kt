@@ -13,6 +13,7 @@ import io.github.dansparker.coasthint.core.NavInfo
 import io.github.dansparker.coasthint.core.TurnType
 import io.github.dansparker.coasthint.core.UpcomingEvent
 import io.github.dansparker.coasthint.core.kmhToMps
+import io.github.dansparker.coasthint.location.Satellites
 import io.github.dansparker.coasthint.osmand.NavSample
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
 import io.github.dansparker.coasthint.roaddb.Bounds
@@ -56,6 +57,7 @@ class ScreenshotTest {
         val limit = UpcomingEvent.SpeedLimit(312.0, 50, 1_298_760_985, 47.24, 9.53)
         LiveState(
             running = true,
+            satellites = Satellites(used = 11, visible = 29),
             osmAnd = OsmAndStatus.Connected("net.osmand.plus"),
             navigation = NavSample(nav, SystemClock.elapsedRealtime() - 400),
             driving = state,

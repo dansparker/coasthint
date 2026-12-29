@@ -38,11 +38,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dansparker.coasthint.R
 import io.github.dansparker.coasthint.core.kmhToMps
+import io.github.dansparker.coasthint.core.mpsToKmh
 import io.github.dansparker.coasthint.osmand.OsmAndPermissions
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
 import io.github.dansparker.coasthint.service.BatteryOptimization
 import io.github.dansparker.coasthint.service.LiveState
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitStatus
+import kotlin.math.roundToInt
 
 internal enum class Screen { STATUS, SETTINGS, CALIBRATION, TRIPS, OFFLINE, DEBUG }
 
@@ -204,8 +206,14 @@ internal fun StatusScreen(
                     color = if (limits is SpeedLimitStatus.Failed) MaterialTheme.colorScheme.error else Color.Unspecified,
                 )
             }
-            if (state.running && state.gpsLost) {
-                Text(stringResource(R.string.gps_lost), color = MaterialTheme.colorScheme.error)
+            if (state.running) {
+                val driving = state.driving
+                val used = state.satellites?.used ?: 0
+                when {
+                    state.gpsLost -> Text(stringResource(R.string.gps_lost, used), color = MaterialTheme.colorScheme.error)
+                    driving == null -> Text(stringResource(R.string.gps_searching, used))
+                    else -> Text(stringResource(R.string.gps_ok, mpsToKmh(driving.speedMps).roundToInt(), used))
+                }
             }
             if (batteryRestricted) {
                 Text(stringResource(R.string.battery_restricted), color = MaterialTheme.colorScheme.error)

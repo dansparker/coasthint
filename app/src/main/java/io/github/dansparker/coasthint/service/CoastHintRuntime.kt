@@ -5,6 +5,7 @@ import io.github.dansparker.coasthint.core.CoastMode
 import io.github.dansparker.coasthint.core.DrivingState
 import io.github.dansparker.coasthint.core.Evaluation
 import io.github.dansparker.coasthint.core.UpcomingEvent
+import io.github.dansparker.coasthint.location.Satellites
 import io.github.dansparker.coasthint.osmand.NavSample
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitInfo
@@ -31,8 +32,9 @@ data class CalibrationState(
 /** Everything the service knows right now, for the UI and the debug screen. */
 data class LiveState(
     val running: Boolean = false,
-    /** No GPS fix for a while (no signal, or the system throttles the app in the background). */
+    /** No GPS fix with speed for a while (no signal, or the system throttles the app in the background). */
     val gpsLost: Boolean = false,
+    val satellites: Satellites? = null,
     val osmAnd: OsmAndStatus = OsmAndStatus.Stopped,
     val navigation: NavSample? = null,
     val driving: DrivingState? = null,

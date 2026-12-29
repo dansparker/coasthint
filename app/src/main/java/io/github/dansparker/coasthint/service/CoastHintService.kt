@@ -27,8 +27,10 @@ import io.github.dansparker.coasthint.core.Evaluation
 import io.github.dansparker.coasthint.core.SpeedFilter
 import io.github.dansparker.coasthint.core.SpeedingMonitor
 import io.github.dansparker.coasthint.core.mpsToKmh
+import io.github.dansparker.coasthint.location.FixSelector
 import io.github.dansparker.coasthint.location.GpsHealth
 import io.github.dansparker.coasthint.location.GpsSpeedSource
+import io.github.dansparker.coasthint.location.GpsStats
 import io.github.dansparker.coasthint.location.PositionFix
 import io.github.dansparker.coasthint.log.TripLogEntry
 import io.github.dansparker.coasthint.log.TripLogger
@@ -79,7 +81,8 @@ class CoastHintService : LifecycleService() {
     private var started = false
     private val gpsHealth = GpsHealth()
     private var pipelineStartMillis = 0L
-    private var fixesWithoutSpeed = 0
+    private val fixSelector = FixSelector()
+    private val gpsStats = GpsStats()
     private var shownNotificationText: String? = null
 
     override fun onCreate() {
@@ -161,15 +164,26 @@ class CoastHintService : LifecycleService() {
                 if (status !is SpeedLimitStatus.Loading) tripLogger.note("Speed limits: $status")
             }
         }
+        val gps = GpsSpeedSource(this)
+        lifecycleScope.launch { gps.fixes().collect(::onFix) }
         lifecycleScope.launch {
-            GpsSpeedSource(this@CoastHintService).fixes().collect(::onFix)
+            gps.satellites().collect { satellites ->
+                gpsStats.onSatellites(satellites)
+                CoastHintRuntime.update { it.copy(satellites = satellites) }
+            }
+        }
+        lifecycleScope.launch {
+            while (true) {
+                delay(GPS_REPORT_MILLIS)
+                tripLogger.note("GPS last ${GPS_REPORT_MILLIS / 1000} s: ${gpsStats.report()}")
+            }
         }
         lifecycleScope.launch {
             while (true) {
                 delay(GPS_CHECK_MILLIS)
                 if (gpsHealth.check(SystemClock.elapsedRealtime(), pipelineStartMillis)) {
-                    tripLogger.note("GPS lost: no position for 10 s")
-                    CoastHintRuntime.update { it.copy(gpsLost = true) }
+                    tripLogger.note("GPS lost: no position with speed for 10 s")
+                    CoastHintRuntime.update { it.copy(gpsLost = true, speedLimit = null, evaluation = null) }
                     refreshNotification()
                 }
             }
@@ -196,18 +210,14 @@ class CoastHintService : LifecycleService() {
     }
 
     private fun onFix(fix: PositionFix) {
+        gpsStats.onFix(fix)
+        // Rough positions without speed cannot drive the advice, so they do not count as GPS.
+        val speed = fix.speedMps ?: return
+        if (!fixSelector.accept(fix)) return
         gpsHealth.onFix(SystemClock.elapsedRealtime())?.let { gapMillis ->
             tripLogger.note("GPS back after ${gapMillis / 1000} s")
             CoastHintRuntime.update { it.copy(gpsLost = false) }
             refreshNotification()
-        }
-        val speed = fix.speedMps
-        if (speed == null) {
-            // Positions without speed (network location, poor GPS) cannot drive the advice.
-            if (fixesWithoutSpeed++ % NO_SPEED_NOTE_EVERY == 0) {
-                tripLogger.note("Position without speed (accuracy ${fix.accuracyM?.toInt() ?: "?"} m), $fixesWithoutSpeed so far")
-            }
-            return
         }
         calibrationSamples?.let { samples ->
             samples += CalibrationSample(fix.elapsedMillis, speed)
@@ -348,7 +358,7 @@ class CoastHintService : LifecycleService() {
         private const val VOICE_LOG_SIZE = 10
         private const val DISTANCE_STEP_M = 10
         private const val GPS_CHECK_MILLIS = 5_000L
-        private const val NO_SPEED_NOTE_EVERY = 30
+        private const val GPS_REPORT_MILLIS = 30_000L
 
         fun tripDirectory(context: Context) = File(context.filesDir, "trips")
 

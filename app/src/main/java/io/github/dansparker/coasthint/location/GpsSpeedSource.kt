@@ -97,6 +97,7 @@ class GpsSpeedSource(context: Context) : SpeedSource {
         bearingDeg = if (hasBearing()) bearing.toDouble() else null,
         accuracyM = if (hasAccuracy()) accuracy.toDouble() else null,
         source = source,
+        altitudeM = if (hasAltitude()) altitude else null,
     )
 
     private companion object {

@@ -18,4 +18,5 @@ data class PositionFix(
     val bearingDeg: Double?,
     val accuracyM: Double?,
     val source: FixSource = FixSource.FUSED,
+    val altitudeM: Double? = null,
 )

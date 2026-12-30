@@ -64,7 +64,7 @@ fun SliderRow(
     range: ClosedFloatingPointRange<Double>,
     step: Double,
     format: (Double) -> String,
-    enabled: Boolean,
+    enabled: Boolean = true,
     onChange: (Double) -> Unit,
 ) {
     var current by remember(value) { mutableFloatStateOf(value.toFloat()) }
@@ -87,7 +87,7 @@ fun SliderRow(
 }
 
 @Composable
-fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,

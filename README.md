@@ -14,7 +14,7 @@ damit man ausrollen kann statt zu bremsen (Sprit sparen, Bremsen schonen).
   der Hinweis kommt, sobald die Distanz zum Ereignis in diesen Bereich fällt.
   Optional mit kalibriertem Modell `a(v) = c0 + c2 · v²` (Roll- und Luftwiderstand)
 - Ausgabe als kurzer Ton (duckt OsmAnd-Ansagen nur), optional Sprachansage und Vibration
-- Optional: Warnung bei Überschreitung des Limits (Standard ab 7 km/h darüber)
+- Optional: Warnung bei Überschreitung des Limits (Standard ab 5 km/h darüber)
 - Optional: Warnung vor fest installierten Blitzern aus OpenStreetMap (standardmäßig aus;
   in Deutschland und der Schweiz ist die Nutzung während der Fahrt verboten)
 
@@ -25,7 +25,7 @@ damit man ausrollen kann statt zu bremsen (Sprit sparen, Bremsen schonen).
 3. Optional unter **Ausrollen messen** die eigene Verzögerung kalibrieren
 4. Fahrten werden als CSV aufgezeichnet und lassen sich unter **Fahrten-Logs** teilen
 
-Einstellungen sind nur im Stand (unter 5 km/h) änderbar.
+Einstellungen sind auch während der Fahrt änderbar (dann bitte vom Beifahrersitz aus).
 
 ## Bauen
 
@@ -87,7 +87,7 @@ Module: `app` (Android-App), `roaddb` (Dateiformat der Offline-Datenbank, reines
 ## Sicherheit
 
 Die App gibt nur Hinweise und greift nie ins Fahrzeug ein. Während der Fahrt ist keine
-Bedienung nötig; Einstellungen sind nur im Stand zugänglich.
+Bedienung nötig; Einstellungen während der Fahrt bitte nur vom Beifahrersitz aus ändern.
 
 ## Copyright
 

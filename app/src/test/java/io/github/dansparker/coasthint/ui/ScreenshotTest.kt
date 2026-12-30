@@ -112,12 +112,12 @@ class ScreenshotTest {
 
     @Test
     fun settings() = snapTall {
-        SettingsScreen(settings, locked = false, onUpdate = {}, onBack = {})
+        SettingsScreen(settings, driving = false, onUpdate = {}, onBack = {})
     }
 
     @Test
-    fun settingsLockedWhileDriving() = snapTall {
-        SettingsScreen(settings, locked = true, onUpdate = {}, onBack = {})
+    fun settingsWhileDriving() = snapTall {
+        SettingsScreen(settings, driving = true, onUpdate = {}, onBack = {})
     }
 
     @Test

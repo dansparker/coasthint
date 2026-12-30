@@ -97,7 +97,7 @@
     <string name="nav_trips">Fahrten-Logs</string>
     <string name="back">Zurück</string>
 
-    <string name="settings_locked">Einstellungen sind während der Fahrt gesperrt (ab 5 km/h).</string>
+    <string name="settings_while_driving">Während der Fahrt bitte nur vom Beifahrersitz aus ändern.</string>
     <string name="settings_section_coasting">Ausrollen</string>
     <string name="settings_mode">Modus</string>
     <string name="mode_engine_braking">Schub</string>

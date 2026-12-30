@@ -3,7 +3,7 @@ package io.github.dansparker.coasthint.core
 data class SpeedWarningSettings(
     val enabled: Boolean = true,
     /** Warn above limit + tolerance. */
-    val toleranceKmh: Double = 7.0,
+    val toleranceKmh: Double = 5.0,
 )
 
 /**

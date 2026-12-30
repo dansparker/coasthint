@@ -14,6 +14,9 @@ data class RoadWay(
 ) {
     fun maxspeed(forward: Boolean): Maxspeed? = if (forward) maxspeedForward else maxspeedBackward
 
+    /** Slip road: motorway exit, entry or similar connection. */
+    val isLink: Boolean get() = highway.endsWith("_link")
+
     fun allows(forward: Boolean): Boolean = when (oneway) {
         Oneway.NO -> true
         Oneway.FORWARD -> forward

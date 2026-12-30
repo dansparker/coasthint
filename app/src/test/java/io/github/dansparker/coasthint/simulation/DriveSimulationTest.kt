@@ -188,7 +188,7 @@ class DriveSimulationTest {
     private fun expectedTriggerM(fromKmh: Double, toKmh: Double): Double {
         val v1 = kmhToMps(fromKmh)
         val v2 = kmhToMps(toKmh)
-        return (v1 * v1 - v2 * v2) / (2 * 0.6) + v1 * 2.0 + 30.0
+        return (v1 * v1 - v2 * v2) / (2 * 0.6) + v1 * 3.5 + 30.0
     }
 
     @ParameterizedTest(name = "GPS noise seed {0}")
@@ -275,7 +275,7 @@ class DriveSimulationTest {
         assertEquals(-1L, id)
         val before = 1_000.0 - atM
         assertTrue(before in 300.0..360.0, "warned $before m before the camera")
-        assertEquals(1, result.csvRows.count { it.endsWith(",1") })
+        assertEquals(1, result.csvRows.count { it.split(',')[16] == "1" })
     }
 
     private fun summary(seed: Long, r: DriveResult): String {

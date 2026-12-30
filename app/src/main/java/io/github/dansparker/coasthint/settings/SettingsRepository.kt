@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.dansparker.coasthint.core.CoastMeasurement
@@ -38,12 +39,17 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     private fun read(p: Preferences): AppSettings {
         val d = CoastSettings()
+        // All values are stored on every change. Without this, a changed default would never
+        // reach anyone who once touched any setting.
+        val oldDefaults = (p[DEFAULTS_VERSION] ?: 1) < 2
+        fun stored(key: Preferences.Key<Double>, oldDefault: Double) =
+            p[key]?.takeUnless { oldDefaults && it == oldDefault }
         val coast = CoastSettings(
             mode = p[MODE]?.let { runCatching { CoastMode.valueOf(it) }.getOrNull() } ?: d.mode,
             engineBrakingDecelerationMps2 = p[DECEL_ENGINE] ?: d.engineBrakingDecelerationMps2,
             sailingDecelerationMps2 = p[DECEL_SAILING] ?: d.sailingDecelerationMps2,
             useQuadraticModel = p[USE_QUADRATIC] ?: d.useQuadraticModel,
-            reactionTimeS = p[REACTION] ?: d.reactionTimeS,
+            reactionTimeS = stored(REACTION, oldDefault = 2.0) ?: d.reactionTimeS,
             marginM = p[MARGIN] ?: d.marginM,
             speedToleranceKmh = p[TOLERANCE] ?: d.speedToleranceKmh,
             turnTargetKmh = p[TARGET_TURN] ?: d.turnTargetKmh,
@@ -62,7 +68,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             speedCameras = SpeedCameraSettings(enabled = p[CAMERAS_ENABLED] ?: SpeedCameraSettings().enabled),
             speedWarning = SpeedWarningSettings(
                 enabled = p[WARN_ENABLED] ?: SpeedWarningSettings().enabled,
-                toleranceKmh = p[WARN_TOLERANCE] ?: SpeedWarningSettings().toleranceKmh,
+                toleranceKmh = stored(WARN_TOLERANCE, oldDefault = 7.0) ?: SpeedWarningSettings().toleranceKmh,
             ),
             speedLimitSource = p[LIMIT_SOURCE]?.let { runCatching { SpeedLimitSource.valueOf(it) }.getOrNull() }
                 ?: SpeedLimitSource.AUTO,
@@ -75,6 +81,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     private fun write(p: MutablePreferences, s: AppSettings) {
         val c = s.coast
+        p[DEFAULTS_VERSION] = 2
         p[MODE] = c.mode.name
         p[DECEL_ENGINE] = c.engineBrakingDecelerationMps2
         p[DECEL_SAILING] = c.sailingDecelerationMps2
@@ -104,6 +111,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         if (p[LEGACY_OUT_SPEECH] == true && p[LEGACY_OUT_TONE] == false) CueSound.SPEECH else CueSound.TONE
 
     private companion object {
+        val DEFAULTS_VERSION = intPreferencesKey("defaults_version")
         val MODE = stringPreferencesKey("mode")
         val DECEL_ENGINE = doublePreferencesKey("decel_engine_braking")
         val DECEL_SAILING = doublePreferencesKey("decel_sailing")

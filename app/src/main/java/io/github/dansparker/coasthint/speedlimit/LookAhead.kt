@@ -18,13 +18,15 @@ data class CameraAhead(val camera: SpeedCamera, val distanceM: Double)
 
 /**
  * Follows the matched road in travel direction. At the end of a way it continues on the
- * straightest allowed successor; it stops at dead ends, sharp turns or after [maxDistanceM].
+ * straightest allowed successor, but stays on the main road at exits; it stops at dead ends, sharp turns or after [maxDistanceM].
  * On that path it finds the first place where the limit drops below the own speed, and the
  * speed cameras along it.
  */
 class LookAhead(
     private val maxDistanceM: Double = 1_500.0,
     private val maxTurnDeg: Double = 100.0,
+    /** How much straighter a slip road must be than staying on the main road. */
+    private val linkPenaltyDeg: Double = 45.0,
     /** Cameras further than this from the path stand at another road. */
     private val cameraMaxOffsetM: Double = 30.0,
 ) {
@@ -144,7 +146,7 @@ class LookAhead(
                 s to Geo.angleDiffDeg(incomingDeg, Geo.bearingDeg(from, network.position(nextNode)))
             }
             .filter { (_, turn) -> turn <= maxTurnDeg }
-            .minByOrNull { (_, turn) -> turn }
+            .minByOrNull { (s, turn) -> if (s.way.isLink && !current.isLink) turn + linkPenaltyDeg else turn }
             ?.first
     }
 }

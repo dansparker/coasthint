@@ -37,6 +37,7 @@ class CorridorSpeedLimitProvider(
     private val corridors = ArrayDeque<RoadNetwork>()
     private var network = RoadNetwork.EMPTY
     private var lastFetch: FetchRecord? = null
+    private var lastWay: RoadWay? = null
     private var fetchJob: Job? = null
     private var retryAtMillis = 0L
     private val backoff = Backoff(initialMillis = 15_000, maxMillis = 60_000)
@@ -47,7 +48,9 @@ class CorridorSpeedLimitProvider(
         maybeFetch(position, bearing, fix.elapsedMillis)
         if (bearing == null) return SpeedLimitInfo()
         val net = network
-        val match = matcher.match(net, position, bearing) ?: return SpeedLimitInfo()
+        val match = matcher.match(net, position, bearing, lastWay)
+        lastWay = match?.way
+        if (match == null) return SpeedLimitInfo()
         val path = lookAhead.path(net, match)
         return SpeedLimitInfo(
             road = match.way,

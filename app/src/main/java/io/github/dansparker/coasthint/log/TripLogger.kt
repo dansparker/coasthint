@@ -26,12 +26,17 @@ data class TripLogEntry(
     val evaluation: Evaluation,
     val speedWarning: Boolean = false,
     val cameraWarning: Boolean = false,
+    val bearingDeg: Double? = null,
+    val altitudeM: Double? = null,
+    /** OSM way the position was matched to. */
+    val wayId: Long? = null,
 )
 
 object TripCsv {
     const val HEADER =
         "time,elapsed_ms,lat,lon,speed_kmh,accel_mps2,limit_kmh,nav_distance_m,nav_turn_type," +
-            "event,d_event_m,v_target_kmh,d_coast_m,d_trigger_m,cue,speed_warning,camera_warning"
+            "event,d_event_m,v_target_kmh,d_coast_m,d_trigger_m,cue,speed_warning,camera_warning," +
+            "bearing_deg,altitude_m,way_id"
 
     private val timeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS")
 
@@ -59,6 +64,9 @@ object TripCsv {
             if (e.evaluation.cue != null) "1" else "0",
             if (e.speedWarning) "1" else "0",
             if (e.cameraWarning) "1" else "0",
+            e.bearingDeg?.let { num(it, 0) }.orEmpty(),
+            e.altitudeM?.let { num(it, 1) }.orEmpty(),
+            e.wayId?.toString().orEmpty(),
         ).joinToString(",")
     }
 

@@ -22,7 +22,7 @@ class SpeedingMonitorTest {
 
     @Test
     fun `no warning within the tolerance`() {
-        assertEquals(emptyList<Pair<Int, Int>>(), SpeedingMonitor().drive(*Array(10) { 57.0 to 50 }))
+        assertEquals(emptyList<Pair<Int, Int>>(), SpeedingMonitor().drive(*Array(10) { 55.0 to 50 }))
     }
 
     @Test
@@ -45,7 +45,7 @@ class SpeedingMonitorTest {
 
     @Test
     fun `hovering just around the threshold does not repeat the warning`() {
-        val fixes = Array(5) { 60.0 to 50 } + Array(3) { 56.0 to 50 } + Array(5) { 60.0 to 50 }
+        val fixes = Array(5) { 60.0 to 50 } + Array(3) { 54.0 to 50 } + Array(5) { 60.0 to 50 }
         assertEquals(listOf(3 to 50), SpeedingMonitor().drive(*fixes))
     }
 

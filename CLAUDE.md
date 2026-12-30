@@ -93,7 +93,7 @@ Hinweis auslösen, wenn d_event <= d_coast + d_margin  UND  v1 > v2 + v_tol
 
 - `a_coast` Standard 0,6 m/s² (Schubabschaltung mit eingelegtem Gang), einstellbar.
   Zusätzlich Modus „Segeln“ mit 0,3 m/s²
-- `t_react` Standard 2 s, `d_margin` Standard 30 m, `v_tol` Standard 8 km/h
+- `t_react` Standard 3,5 s (Reaktion + Verzögerung durch 1-Hz-GPS und Tonausgabe), `d_margin` Standard 30 m, `v_tol` Standard 8 km/h
 - Pro Ereignis höchstens **ein** Hinweis (Ereignis-ID: Manöver = Distanz-Trend + TurnType,
   Limit = Way-ID + Position). Eine neue Ankündigung erst, wenn `distanceTo` wieder springt
   (also ein neues Manöver ansteht)
@@ -151,4 +151,5 @@ Nach jedem Schritt: Build + Tests laufen lassen und kurz zusammenfassen, was als
 ## Sicherheit
 
 Die App gibt nur Hinweise und greift nie ins Fahrzeug ein. Keine Interaktion während
-der Fahrt nötig; Einstellungen sind nur im Stand zugänglich (v < 5 km/h).
+der Fahrt nötig; Einstellungen bleiben auch während der Fahrt änderbar,
+ab 5 km/h mit Hinweis, das dem Beifahrer zu überlassen.

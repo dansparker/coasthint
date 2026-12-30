@@ -26,7 +26,7 @@ class CoastAdvisorTest {
 
         @Test
         fun `sailing mode needs a longer coast distance`() {
-            val advisor = CoastAdvisor(CoastSettings(mode = CoastMode.SAILING))
+            val advisor = CoastAdvisor(CoastSettings(mode = CoastMode.SAILING, reactionTimeS = 2.0))
             val eval = advisor.evaluate(DrivingState(20.0, 0.0), null, limit(2000.0, 18))
             // (20² − 5²) / (2 · 0.3) + 20 · 2 = 625 + 40
             assertEquals(665.0, eval.assessments.single().coastDistanceM, 1e-9)
@@ -35,7 +35,7 @@ class CoastAdvisorTest {
         @Test
         fun `calibrated quadratic model is used when enabled`() {
             val quadratic = CoastModel.Quadratic(c0 = 0.3, c2 = 0.0005)
-            val settings = CoastSettings(engineBrakingQuadratic = quadratic, useQuadraticModel = true)
+            val settings = CoastSettings(reactionTimeS = 2.0, engineBrakingQuadratic = quadratic, useQuadraticModel = true)
             val eval = CoastAdvisor(settings).evaluate(DrivingState(20.0, 0.0), null, limit(2000.0, 18))
             assertEquals(quadratic.distanceM(20.0, 5.0) + 40.0, eval.assessments.single().coastDistanceM, 1e-9)
             val disabled = CoastAdvisor(settings.copy(useQuadraticModel = false))
@@ -45,7 +45,7 @@ class CoastAdvisorTest {
 
         @Test
         fun `trigger distance adds the margin`() {
-            val eval = CoastAdvisor().evaluate(DrivingState(20.0, 0.0), null, limit(2000.0, 18))
+            val eval = CoastAdvisor(CoastSettings(reactionTimeS = 2.0)).evaluate(DrivingState(20.0, 0.0), null, limit(2000.0, 18))
             assertEquals(382.5, eval.assessments.single().triggerDistanceM, 1e-9)
         }
     }
@@ -54,7 +54,7 @@ class CoastAdvisorTest {
     inner class Triggering {
         @Test
         fun `fires once the event is within trigger distance`() {
-            val advisor = CoastAdvisor()
+            val advisor = CoastAdvisor(CoastSettings(reactionTimeS = 2.0))
             // 100 km/h → 25 km/h turn: d_coast ≈ 658.4 m, trigger ≈ 688.4 m
             assertNull(advisor.evaluate(cruising(100.0), NavInfo(700, TurnType.TL), null).cue)
             val cue = advisor.evaluate(cruising(100.0), NavInfo(680, TurnType.TL), null).cue

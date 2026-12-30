@@ -3,6 +3,7 @@ package io.github.dansparker.coasthint.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -67,6 +68,21 @@ class SettingsRepositoryTest {
     @Test
     fun `fresh store gives the defaults`() = runTest {
         assertEquals(AppSettings(), SettingsRepository(MemoryStore()).settings.first())
+    }
+
+    @Test
+    fun `stored old defaults follow the new ones, own choices stay`() = runTest {
+        val store = MemoryStore()
+        store.edit {
+            it[doublePreferencesKey("reaction_time_s")] = 2.0
+            it[doublePreferencesKey("speed_warning_tolerance_kmh")] = 7.0
+        }
+        val repository = SettingsRepository(store)
+        assertEquals(3.5, repository.settings.first().coast.reactionTimeS)
+        assertEquals(5.0, repository.settings.first().speedWarning.toleranceKmh)
+        // From now on 7 is a deliberate choice.
+        repository.update { it.copy(speedWarning = it.speedWarning.copy(toleranceKmh = 7.0)) }
+        assertEquals(7.0, repository.settings.first().speedWarning.toleranceKmh)
     }
 
     @Test

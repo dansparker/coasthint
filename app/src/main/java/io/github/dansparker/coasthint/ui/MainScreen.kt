@@ -49,7 +49,7 @@ import kotlin.math.roundToInt
 internal enum class Screen { STATUS, SETTINGS, CALIBRATION, TRIPS, OFFLINE, DEBUG }
 
 /** Settings may only be changed while (almost) standing still. */
-private val SETTINGS_LOCK_SPEED_MPS = kmhToMps(5.0)
+private val DRIVING_SPEED_MPS = kmhToMps(5.0)
 
 @Composable
 fun MainScreen(viewModel: MainViewModel = viewModel()) {
@@ -130,10 +130,10 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
             onNavigate = { screen = it },
         )
         Screen.SETTINGS -> if (current != null) {
-            val moving = state.running && (state.driving?.speedMps ?: 0.0) >= SETTINGS_LOCK_SPEED_MPS
+            val driving = state.running && (state.driving?.speedMps ?: 0.0) >= DRIVING_SPEED_MPS
             SettingsScreen(
                 current,
-                locked = moving,
+                driving = driving,
                 onUpdate = viewModel::updateSettings,
                 onBack = back,
                 onTestWarning = viewModel::playTestWarning,

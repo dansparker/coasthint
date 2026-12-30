@@ -17,7 +17,8 @@ data class CoastSettings(
     val engineBrakingQuadratic: CoastModel.Quadratic? = null,
     val sailingQuadratic: CoastModel.Quadratic? = null,
     val useQuadraticModel: Boolean = false,
-    val reactionTimeS: Double = 2.0,
+    /** Driver reaction plus the delay until the cue is heard (1 Hz GPS, sound output). */
+    val reactionTimeS: Double = 3.5,
     val marginM: Double = 30.0,
     val speedToleranceKmh: Double = 8.0,
     /** No cue below this speed. */

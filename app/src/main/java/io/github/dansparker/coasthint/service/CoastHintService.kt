@@ -268,6 +268,9 @@ class CoastHintService : LifecycleService() {
                 evaluation = evaluation.copy(cue = cue),
                 speedWarning = warning != null,
                 cameraWarning = camera != null,
+                bearingDeg = fix.bearingDeg,
+                altitudeM = fix.altitudeM,
+                wayId = speedLimit.road?.id,
             ),
         )
         refreshNotification()

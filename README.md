@@ -8,14 +8,17 @@ damit man ausrollen kann statt zu bremsen (Sprit sparen, Bremsen schonen).
 
 - **Nächstes Manöver** über die OsmAnd-AIDL-API (`distanceTo`, `turnType`)
 - **Kommende Tempolimits** aus OpenStreetMap (`maxspeed`) über die Overpass API, mit
-  Map-Matching auf die eigene Straße und Vorausschau entlang der Straße (1,5 km)
+  Map-Matching auf die eigene Straße und Vorausschau entlang der Straße (2,5 km)
 - **Eigene Geschwindigkeit** per GPS (geglättet)
 - Ausrollstrecke: `d_coast = (v1² − v2²) / (2 · a_coast) + v1 · t_react` –
   der Hinweis kommt, sobald die Distanz zum Ereignis in diesen Bereich fällt.
   Optional mit kalibriertem Modell `a(v) = c0 + c2 · v²` (Roll- und Luftwiderstand)
-- Ausgabe als kurzer Ton (duckt OsmAnd-Ansagen nur), optional Sprachansage und Vibration
+- Steigung und Gefälle bis zum Ereignis aus einem Geländemodell (abschaltbar). Die Höhenkacheln
+  (ca. 6 km breit) kommen von einem öffentlichen Server und bleiben auf dem Handy gespeichert
+- Ausgabe als kurzer Ton (duckt OsmAnd-Ansagen nur), optional Sprachansage und Vibration;
+  bei Tempo-Hinweisen und Blitzern erscheint kurz ein Schild bzw. Symbol über der Navigations-App
 - Optional: Warnung bei Überschreitung des Limits (Standard ab 5 km/h darüber)
-- Optional: Warnung vor fest installierten Blitzern aus OpenStreetMap (standardmäßig aus;
+- Optional: Warnung vor fest installierten Blitzern aus OpenStreetMap mit eigenem Ton (standardmäßig aus;
   in Deutschland und der Schweiz ist die Nutzung während der Fahrt verboten)
 
 ## Bedienung
@@ -95,3 +98,6 @@ Bedienung nötig; Einstellungen während der Fahrt bitte nur vom Beifahrersitz a
 
 Straßendaten und Blitzer-Standorte © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende,
 verfügbar unter der Open Database License (ODbL).
+
+Höhendaten: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) von Mapzen,
+[Quellen und Lizenzen](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).

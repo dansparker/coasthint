@@ -1,9 +1,11 @@
 package io.github.dansparker.coasthint.ui
 
 import android.os.SystemClock
+import android.widget.LinearLayout
 import androidx.compose.runtime.Composable
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import io.github.dansparker.coasthint.R
 import io.github.dansparker.coasthint.core.CalibrationResult
 import io.github.dansparker.coasthint.core.CoastAdvisor
 import io.github.dansparker.coasthint.core.CoastMeasurement
@@ -16,6 +18,8 @@ import io.github.dansparker.coasthint.core.kmhToMps
 import io.github.dansparker.coasthint.location.Satellites
 import io.github.dansparker.coasthint.osmand.NavSample
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
+import io.github.dansparker.coasthint.output.CameraSignView
+import io.github.dansparker.coasthint.output.LimitSignView
 import io.github.dansparker.coasthint.roaddb.Bounds
 import io.github.dansparker.coasthint.roaddb.InstalledRoadDb
 import io.github.dansparker.coasthint.roaddb.RoadDbInfo
@@ -102,12 +106,23 @@ class ScreenshotTest {
             driving.copy(gpsLost = true),
             permissionDenied = false, onStart = {}, onStop = {}, onTestCue = {}, onNavigate = {},
             batteryRestricted = true,
+            popupBlocked = true,
         )
     }
 
     @Test
     fun statusStopped() = snap {
         StatusScreen(LiveState(), permissionDenied = false, onStart = {}, onStop = {}, onTestCue = {}, onNavigate = {})
+    }
+
+    @Test
+    fun limitSigns() {
+        val context = paparazzi.context
+        val row = LinearLayout(context)
+        val signs = listOf(50 to R.string.popup_speeding, 100 to R.string.popup_distance)
+        for ((limit, caption) in signs) row.addView(LimitSignView(context, limit, context.getString(caption, 1_150)))
+        row.addView(CameraSignView(context, context.getString(R.string.popup_distance, 300)))
+        paparazzi.snapshot(row)
     }
 
     @Test

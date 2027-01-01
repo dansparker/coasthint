@@ -13,6 +13,8 @@ data class SpeedLimitInfo(
     val ahead: UpcomingEvent.SpeedLimit? = null,
     /** Nearest fixed speed camera on the road ahead. */
     val camera: CameraAhead? = null,
+    /** The road ahead, starting at the own position. */
+    val path: List<PathPoint> = emptyList(),
 )
 
 sealed interface SpeedLimitStatus {

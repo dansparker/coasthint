@@ -130,6 +130,14 @@ class SpeedCameraTest {
     }
 
     @Test
+    fun `cameras at the same site are announced together, the next site separately`() {
+        val monitor = SpeedCameraMonitor(SpeedCameraSettings(enabled = true))
+        assertNotNull(monitor.update(CameraAhead(camera(1, 0.0, 1_000.0), 290.0), 15.0))
+        assertNull(monitor.update(CameraAhead(camera(2, 5.0, 1_030.0), 5.0), 15.0))
+        assertNotNull(monitor.update(CameraAhead(camera(3, 0.0, 1_200.0), 190.0), 15.0))
+    }
+
+    @Test
     fun `monitor is silent when switched off or standing`() {
         val cam = CameraAhead(SpeedCamera(100, TestRoads.at(0.0, 0.0)), 100.0)
         assertNull(SpeedCameraMonitor().update(cam, 20.0))

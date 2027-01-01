@@ -61,6 +61,26 @@ class SpeedingMonitorTest {
     }
 
     @Test
+    fun `no warning while rolling out after a cue`() {
+        val monitor = SpeedingMonitor().apply { onCue(0, kmhToMps(70.0)) }
+        assertEquals(emptyList<Pair<Int, Int>>(), monitor.drive(*Array(10) { 57.0 to 50 }, accel = -0.2))
+        // Without a cue the same gentle slowdown does not count
+        assertEquals(1, SpeedingMonitor().drive(*Array(10) { 57.0 to 50 }, accel = -0.2).size)
+    }
+
+    @Test
+    fun `driver who ignores the cue is still warned`() {
+        val monitor = SpeedingMonitor().apply { onCue(0, kmhToMps(70.0)) }
+        assertEquals(listOf(3 to 50), monitor.drive(*Array(10) { 70.0 to 50 }))
+    }
+
+    @Test
+    fun `a cue long ago no longer matters`() {
+        val monitor = SpeedingMonitor().apply { onCue(-61_000, kmhToMps(70.0)) }
+        assertEquals(1, monitor.drive(*Array(10) { 57.0 to 50 }, accel = -0.2).size)
+    }
+
+    @Test
     fun `no warning without a known limit`() {
         assertEquals(emptyList<Pair<Int, Int>>(), SpeedingMonitor().drive(*Array(6) { 140.0 to null }))
     }

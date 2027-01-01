@@ -22,12 +22,16 @@ enum class CueSound {
 data class OutputSettings(
     val sound: CueSound = CueSound.TONE,
     val vibration: Boolean = false,
+    /** Show the speed limit sign over the navigation app together with the sound. */
+    val limitPopup: Boolean = true,
 )
 
 /** Everything the user can configure, as stored. */
 data class AppSettings(
     /** Manually set values; decelerations are replaced by calibration results where available. */
     val coast: CoastSettings = CoastSettings(),
+    /** Use terrain heights for the coast distance. */
+    val useSlope: Boolean = true,
     val output: OutputSettings = OutputSettings(),
     val speedWarning: SpeedWarningSettings = SpeedWarningSettings(),
     val speedCameras: SpeedCameraSettings = SpeedCameraSettings(),

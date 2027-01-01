@@ -18,6 +18,9 @@ object Chime {
         Note(1318.5, 110), Note(PAUSE, 70), Note(1318.5, 110), Note(PAUSE, 70), Note(1318.5, 110),
     )
 
+    /** Speed camera: fast low-high siren (A5/D6), unlike the even beeps of the speed warning. */
+    val CAMERA = List(3) { listOf(Note(880.0, 130), Note(1174.7, 130)) }.flatten()
+
     /** Frequency 0 renders silence. */
     const val PAUSE = 0.0
 

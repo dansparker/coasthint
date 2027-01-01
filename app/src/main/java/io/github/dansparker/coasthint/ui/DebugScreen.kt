@@ -99,6 +99,7 @@ fun DebugScreen(state: LiveState, onClose: () -> Unit) {
                 next?.let { "%.0f km/h".format(mpsToKmh(it.targetSpeedMps)) } ?: dash,
             )
             ValueRow(stringResource(R.string.debug_d_coast), next?.let { meters(it.coastDistanceM) } ?: dash)
+            ValueRow(stringResource(R.string.debug_grade), next?.grade?.let { "%.1f %%".format(it * 100) } ?: dash)
             ValueRow(stringResource(R.string.debug_d_trigger), next?.let { meters(it.triggerDistanceM) } ?: dash)
             ValueRow(
                 stringResource(R.string.debug_last_cue),

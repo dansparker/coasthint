@@ -9,6 +9,8 @@ import androidx.activity.compose.LocalActivity
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +43,7 @@ import io.github.dansparker.coasthint.core.kmhToMps
 import io.github.dansparker.coasthint.core.mpsToKmh
 import io.github.dansparker.coasthint.osmand.OsmAndPermissions
 import io.github.dansparker.coasthint.osmand.OsmAndStatus
+import io.github.dansparker.coasthint.output.LimitPopup
 import io.github.dansparker.coasthint.service.BatteryOptimization
 import io.github.dansparker.coasthint.service.LiveState
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitStatus
@@ -63,8 +66,10 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     val activity = LocalActivity.current
     // Re-checked whenever the app comes back to the front, e.g. after the system dialog.
     var batteryRestricted by remember { mutableStateOf(!BatteryOptimization.isIgnored(context)) }
+    var popupAllowed by remember { mutableStateOf(LimitPopup.isAllowed(context)) }
     LifecycleResumeEffect(Unit) {
         batteryRestricted = !BatteryOptimization.isIgnored(context)
+        popupAllowed = LimitPopup.isAllowed(context)
         onPauseOrDispose { }
     }
 
@@ -121,6 +126,14 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                     context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 }
             },
+            popupBlocked = current?.output?.limitPopup == true && !popupAllowed,
+            onAllowPopup = {
+                try {
+                    context.startActivity(LimitPopup.requestIntent(context))
+                } catch (_: ActivityNotFoundException) {
+                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                }
+            },
             onExit = {
                 // Stop the service (and its notification), then close the app and its task.
                 viewModel.stop()
@@ -137,6 +150,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                 onUpdate = viewModel::updateSettings,
                 onBack = back,
                 onTestWarning = viewModel::playTestWarning,
+                onTestCamera = viewModel::playTestCamera,
             )
         }
         Screen.CALIBRATION -> if (current != null) {
@@ -186,10 +200,12 @@ internal fun StatusScreen(
     onExit: () -> Unit = {},
     batteryRestricted: Boolean = false,
     onLiftBatteryRestriction: () -> Unit = {},
+    popupBlocked: Boolean = false,
+    onAllowPopup: () -> Unit = {},
 ) {
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
-            modifier = Modifier.padding(padding).padding(16.dp),
+            modifier = Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
@@ -220,6 +236,10 @@ internal fun StatusScreen(
                 OutlinedButton(onClick = onLiftBatteryRestriction) {
                     Text(stringResource(R.string.action_battery_unrestricted))
                 }
+            }
+            if (popupBlocked) {
+                Text(stringResource(R.string.popup_not_allowed))
+                OutlinedButton(onClick = onAllowPopup) { Text(stringResource(R.string.action_allow_popup)) }
             }
             val osmAnd = state.osmAnd
             if (state.running && osmAnd is OsmAndStatus.NotAuthorized) {
@@ -254,6 +274,11 @@ internal fun StatusScreen(
             Column {
                 Text(
                     stringResource(R.string.copyright),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.terrain_attribution),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

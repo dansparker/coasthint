@@ -61,6 +61,7 @@ Zielgeschwindigkeit je Manöver (konfigurierbar, Standardwerte):
 Die OsmAnd-API liefert keine kommenden Tempolimits, deshalb kommen sie aus OSM.
 
 **Phase 1 (MVP): Overpass API**
+- Zusätzlich 2–5 km voraus nur Hauptstraßen (700 m breit), um Funklöcher zu überbrücken
 - Alle 500 m bzw. bei Kurswechsel > 30° die Straßen (`way[highway][maxspeed]`) in einem
   Korridor von ca. 1,5 km vor der aktuellen Position in Fahrtrichtung abfragen und cachen
   (Server konfigurierbar, Standard `https://overpass-api.de/api/interpreter`; Rate-Limits beachten)
@@ -91,7 +92,10 @@ d_coast = (v1² − v2²) / (2 · a_coast) + v1 · t_react
 Hinweis auslösen, wenn d_event <= d_coast + d_margin  UND  v1 > v2 + v_tol
 ```
 
-- `a_coast` Standard 0,6 m/s² (Schubabschaltung mit eingelegtem Gang), einstellbar.
+- Steigung: `terrain/` liefert das mittlere Gefälle bis zum Ereignis (Terrain Tiles, Zoom 12,
+  Regression entlang der Straße). `a_coast` wird um `g · Steigung` korrigiert, höchstens Faktor 0,5–2.
+  Die GPS-Höhe ist dafür zu ungenau (an echten Logs geprüft)
+- `a_coast` Standard 0,35 m/s² (Schubabschaltung mit eingelegtem Gang), einstellbar.
   Zusätzlich Modus „Segeln“ mit 0,3 m/s²
 - `t_react` Standard 3,5 s (Reaktion + Verzögerung durch 1-Hz-GPS und Tonausgabe), `d_margin` Standard 30 m, `v_tol` Standard 8 km/h
 - Pro Ereignis höchstens **ein** Hinweis (Ereignis-ID: Manöver = Distanz-Trend + TurnType,
@@ -108,6 +112,10 @@ Hinweis auslösen, wenn d_event <= d_coast + d_margin  UND  v1 > v2 + v_tol
   abgewürgt werden
 - Optional: TTS „Gas weg – Kurve in 400 Metern“ / „Gas weg – 70 in 350 Metern“
 - Optional: Vibration
+- Nach einem Ausroll-Hinweis keine Tempowarnung, solange das Auto langsamer wird (60 s)
+- Bei Tempolimit-Hinweisen, Tempowarnung und Blitzern ein kleines Schild-Overlay (`LimitPopup`, 6 s,
+  Berechtigung „Über anderen Apps einblenden“)
+- Eigene Töne: Ausrollen = zwei Töne absteigend, zu schnell = drei Pieptöne, Blitzer = Sirene
 - Notification des Foreground Service zeigt: Verbindung OsmAnd ✓/✗, aktuelles Limit,
   nächstes Ereignis + Distanz
 

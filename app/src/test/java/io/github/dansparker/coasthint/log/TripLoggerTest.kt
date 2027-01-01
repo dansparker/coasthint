@@ -62,13 +62,13 @@ class TripLoggerTest {
     @Test
     fun `diagnostic columns come last`() {
         val row = TripCsv.row(entry(1_000).copy(bearingDeg = 271.6, altitudeM = 402.34, wayId = 161303287), utc)
-        assertTrue(row.endsWith(",272,402.3,161303287"))
+        assertTrue(row.endsWith(",272,402.3,161303287,"))
     }
 
     @Test
     fun `no event leaves the event columns empty`() {
         val row = TripCsv.row(entry(5_000).copy(evaluation = CoastAdvisor().evaluate(DrivingState(10.0, 0.0), null, null)), utc)
-        assertTrue(row.endsWith(",,,,,,0,0,0,,,"))
+        assertTrue(row.endsWith(",,,,,,0,0,0,,,,"))
     }
 
     @Test

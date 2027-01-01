@@ -62,6 +62,14 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Plays the speed camera warning the way it is configured. */
+    fun playTestCamera() {
+        viewModelScope.launch {
+            testOutput.settings = settings.value?.output ?: OutputSettings()
+            testOutput.warnCamera(300.0)
+        }
+    }
+
     override fun onCleared() {
         testOutput.shutdown()
     }

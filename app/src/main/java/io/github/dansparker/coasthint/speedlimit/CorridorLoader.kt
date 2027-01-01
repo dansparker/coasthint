@@ -19,8 +19,16 @@ enum class SpeedLimitSource {
     OFFLINE,
 }
 
-/** The area to load: the corridor ahead of [position], widened by [radiusM]. */
-data class CorridorRequest(val position: LatLon, val corridor: List<LatLon>, val radiusM: Int)
+/**
+ * The area to load: the corridor ahead of [position], widened by [radiusM]. Further ahead
+ * ([farCorridor]) main roads are enough; they bridge stretches without mobile network.
+ */
+data class CorridorRequest(
+    val position: LatLon,
+    val corridor: List<LatLon>,
+    val radiusM: Int,
+    val farCorridor: List<LatLon> = emptyList(),
+)
 
 data class LoadedRoads(val network: RoadNetwork, val source: RoadDataSource)
 
@@ -34,7 +42,7 @@ class OverpassLoader(
     private val parseDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : CorridorLoader {
     override suspend fun load(request: CorridorRequest): LoadedRoads {
-        val json = fetch(OverpassQuery.build(request.corridor, request.radiusM))
+        val json = fetch(OverpassQuery.build(request.corridor, request.radiusM, request.farCorridor))
         return LoadedRoads(withContext(parseDispatcher) { OverpassQuery.parse(json) }, RoadDataSource.ONLINE)
     }
 }
@@ -45,8 +53,14 @@ class OfflineLoader(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : CorridorLoader {
     override suspend fun load(request: CorridorRequest): LoadedRoads = withContext(ioDispatcher) {
-        val box = corridorBounds(request.corridor, request.radiusM)
+        // No network to bridge, so only as far as the look-ahead reaches.
+        val corridor = request.corridor + request.farCorridor.take(OFFLINE_FAR_POINTS)
+        val box = corridorBounds(corridor, request.radiusM)
         LoadedRoads(roadNetworkOf(database.waysIn(box), database.camerasIn(box)), RoadDataSource.OFFLINE)
+    }
+
+    private companion object {
+        const val OFFLINE_FAR_POINTS = 2
     }
 }
 

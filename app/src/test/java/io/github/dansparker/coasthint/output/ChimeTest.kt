@@ -59,6 +59,15 @@ class ChimeTest {
         assertEquals((110 * 3 + 70 * 2) * sampleRate / 1000, pcm.size)
     }
 
+    @Test
+    fun `camera tone alternates low and high without pauses`() {
+        val pcm = Chime.render(Chime.CAMERA, sampleRate)
+        val note = 130 * sampleRate / 1000
+        assertEquals(6 * note, pcm.size)
+        val pitches = (0 until 6).map { frequency(pcm.copyOfRange(it * note, (it + 1) * note)) }
+        pitches.forEachIndexed { i, f -> assertEquals(if (i % 2 == 0) 880.0 else 1174.7, f, 15.0) }
+    }
+
     /** Estimates the frequency from the number of sign changes. */
     private fun frequency(samples: ShortArray): Double {
         val signs = samples.filter { it.toInt() != 0 }.map { it > 0 }

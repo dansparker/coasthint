@@ -41,15 +41,15 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val d = CoastSettings()
         // All values are stored on every change. Without this, a changed default would never
         // reach anyone who once touched any setting.
-        val oldDefaults = (p[DEFAULTS_VERSION] ?: 1) < 2
-        fun stored(key: Preferences.Key<Double>, oldDefault: Double) =
-            p[key]?.takeUnless { oldDefaults && it == oldDefault }
+        val version = p[DEFAULTS_VERSION] ?: 1
+        fun stored(key: Preferences.Key<Double>, oldDefault: Double, changedIn: Int) =
+            p[key]?.takeUnless { version < changedIn && it == oldDefault }
         val coast = CoastSettings(
             mode = p[MODE]?.let { runCatching { CoastMode.valueOf(it) }.getOrNull() } ?: d.mode,
-            engineBrakingDecelerationMps2 = p[DECEL_ENGINE] ?: d.engineBrakingDecelerationMps2,
+            engineBrakingDecelerationMps2 = stored(DECEL_ENGINE, oldDefault = 0.6, changedIn = 3) ?: d.engineBrakingDecelerationMps2,
             sailingDecelerationMps2 = p[DECEL_SAILING] ?: d.sailingDecelerationMps2,
             useQuadraticModel = p[USE_QUADRATIC] ?: d.useQuadraticModel,
-            reactionTimeS = stored(REACTION, oldDefault = 2.0) ?: d.reactionTimeS,
+            reactionTimeS = stored(REACTION, oldDefault = 2.0, changedIn = 2) ?: d.reactionTimeS,
             marginM = p[MARGIN] ?: d.marginM,
             speedToleranceKmh = p[TOLERANCE] ?: d.speedToleranceKmh,
             turnTargetKmh = p[TARGET_TURN] ?: d.turnTargetKmh,
@@ -61,14 +61,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val output = OutputSettings(
             sound = p[OUT_SOUND]?.let { runCatching { CueSound.valueOf(it) }.getOrNull() } ?: legacySound(p),
             vibration = p[OUT_VIBRATION] ?: false,
+            limitPopup = p[OUT_POPUP] ?: OutputSettings().limitPopup,
         )
         return AppSettings(
             coast = coast,
+            useSlope = p[USE_SLOPE] ?: AppSettings().useSlope,
             output = output,
             speedCameras = SpeedCameraSettings(enabled = p[CAMERAS_ENABLED] ?: SpeedCameraSettings().enabled),
             speedWarning = SpeedWarningSettings(
                 enabled = p[WARN_ENABLED] ?: SpeedWarningSettings().enabled,
-                toleranceKmh = stored(WARN_TOLERANCE, oldDefault = 7.0) ?: SpeedWarningSettings().toleranceKmh,
+                toleranceKmh = stored(WARN_TOLERANCE, oldDefault = 7.0, changedIn = 2) ?: SpeedWarningSettings().toleranceKmh,
             ),
             speedLimitSource = p[LIMIT_SOURCE]?.let { runCatching { SpeedLimitSource.valueOf(it) }.getOrNull() }
                 ?: SpeedLimitSource.AUTO,
@@ -81,11 +83,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     private fun write(p: MutablePreferences, s: AppSettings) {
         val c = s.coast
-        p[DEFAULTS_VERSION] = 2
+        p[DEFAULTS_VERSION] = 3
         p[MODE] = c.mode.name
         p[DECEL_ENGINE] = c.engineBrakingDecelerationMps2
         p[DECEL_SAILING] = c.sailingDecelerationMps2
         p[USE_QUADRATIC] = c.useQuadraticModel
+        p[USE_SLOPE] = s.useSlope
         p[REACTION] = c.reactionTimeS
         p[MARGIN] = c.marginM
         p[TOLERANCE] = c.speedToleranceKmh
@@ -97,6 +100,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         p.remove(LEGACY_OUT_TONE)
         p.remove(LEGACY_OUT_SPEECH)
         p[OUT_VIBRATION] = s.output.vibration
+        p[OUT_POPUP] = s.output.limitPopup
         p[WARN_ENABLED] = s.speedWarning.enabled
         p[WARN_TOLERANCE] = s.speedWarning.toleranceKmh
         p[CAMERAS_ENABLED] = s.speedCameras.enabled
@@ -116,6 +120,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val DECEL_ENGINE = doublePreferencesKey("decel_engine_braking")
         val DECEL_SAILING = doublePreferencesKey("decel_sailing")
         val USE_QUADRATIC = booleanPreferencesKey("use_quadratic_model")
+        val USE_SLOPE = booleanPreferencesKey("use_slope")
         val REACTION = doublePreferencesKey("reaction_time_s")
         val MARGIN = doublePreferencesKey("margin_m")
         val TOLERANCE = doublePreferencesKey("speed_tolerance_kmh")
@@ -127,6 +132,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val LEGACY_OUT_TONE = booleanPreferencesKey("output_tone")
         val LEGACY_OUT_SPEECH = booleanPreferencesKey("output_speech")
         val OUT_VIBRATION = booleanPreferencesKey("output_vibration")
+        val OUT_POPUP = booleanPreferencesKey("output_limit_popup")
         val WARN_ENABLED = booleanPreferencesKey("speed_warning_enabled")
         val WARN_TOLERANCE = doublePreferencesKey("speed_warning_tolerance_kmh")
         val CAMERAS_ENABLED = booleanPreferencesKey("speed_cameras_enabled")

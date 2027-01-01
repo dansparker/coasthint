@@ -26,12 +26,15 @@ class ToneCueOutput(context: Context) : CueOutput {
         .build()
     private val chime = Chime.render(Chime.DESCENDING, SAMPLE_RATE)
     private val warning = Chime.render(Chime.WARNING, SAMPLE_RATE)
+    private val camera = Chime.render(Chime.CAMERA, SAMPLE_RATE)
 
     override suspend fun announce(cue: Assessment) = playChime()
 
     suspend fun playChime() = play(chime)
 
     suspend fun playWarning() = play(warning)
+
+    suspend fun playCamera() = play(camera)
 
     private suspend fun play(pcm: ShortArray) {
         val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)

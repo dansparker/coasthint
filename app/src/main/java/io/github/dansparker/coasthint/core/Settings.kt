@@ -11,7 +11,8 @@ enum class CoastMode {
 /** User-tunable parameters of the coast advice. Speeds in km/h, distances in m, times in s. */
 data class CoastSettings(
     val mode: CoastMode = CoastMode.ENGINE_BRAKING,
-    val engineBrakingDecelerationMps2: Double = 0.6,
+    /** Measured on real drives; 0.6 made the cues come far too late. */
+    val engineBrakingDecelerationMps2: Double = 0.35,
     val sailingDecelerationMps2: Double = 0.3,
     /** Calibrated a(v) = c0 + c2 · v² per mode; used instead of the constant if enabled. */
     val engineBrakingQuadratic: CoastModel.Quadratic? = null,

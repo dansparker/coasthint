@@ -36,7 +36,7 @@ object TripCsv {
     const val HEADER =
         "time,elapsed_ms,lat,lon,speed_kmh,accel_mps2,limit_kmh,nav_distance_m,nav_turn_type," +
             "event,d_event_m,v_target_kmh,d_coast_m,d_trigger_m,cue,speed_warning,camera_warning," +
-            "bearing_deg,altitude_m,way_id"
+            "bearing_deg,altitude_m,way_id,grade_pct"
 
     private val timeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS")
 
@@ -67,6 +67,7 @@ object TripCsv {
             e.bearingDeg?.let { num(it, 0) }.orEmpty(),
             e.altitudeM?.let { num(it, 1) }.orEmpty(),
             e.wayId?.toString().orEmpty(),
+            next?.grade?.let { num(it * 100, 1) }.orEmpty(),
         ).joinToString(",")
     }
 

@@ -40,6 +40,7 @@ fun SettingsScreen(
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onBack: () -> Unit,
     onTestWarning: () -> Unit = {},
+    onTestCamera: () -> Unit = {},
 ) {
     val coast = settings.coast
     val effective = settings.effectiveCoast
@@ -88,6 +89,8 @@ fun SettingsScreen(
         if (!quadraticAvailable) {
             Text(stringResource(R.string.settings_quadratic_unavailable), style = MaterialTheme.typography.bodySmall)
         }
+        SwitchRow(stringResource(R.string.settings_slope), settings.useSlope) { on -> onUpdate { it.copy(useSlope = on) } }
+        Text(stringResource(R.string.settings_slope_hint), style = MaterialTheme.typography.bodySmall)
         SliderRow(stringResource(R.string.settings_reaction), coast.reactionTimeS, 0.0..6.0, 0.5, { fmt(it, 1, "s") }) { v ->
             updateCoast { it.copy(reactionTimeS = v) }
         }
@@ -137,6 +140,9 @@ fun SettingsScreen(
         SwitchRow(stringResource(R.string.settings_vibration), output.vibration) { on ->
             onUpdate { it.copy(output = it.output.copy(vibration = on)) }
         }
+        SwitchRow(stringResource(R.string.settings_limit_popup), output.limitPopup) { on ->
+            onUpdate { it.copy(output = it.output.copy(limitPopup = on)) }
+        }
 
         Section(stringResource(R.string.settings_section_speed_warning))
         val warning = settings.speedWarning
@@ -156,6 +162,9 @@ fun SettingsScreen(
         SwitchRow(stringResource(R.string.settings_cameras), settings.speedCameras.enabled) { on ->
             // Turning it on needs the legal notice to be acknowledged first.
             if (on) confirmCameras = true else onUpdate { it.copy(speedCameras = it.speedCameras.copy(enabled = false)) }
+        }
+        if (settings.speedCameras.enabled) {
+            OutlinedButton(onClick = onTestCamera) { Text(stringResource(R.string.action_test_camera)) }
         }
         Text(stringResource(R.string.settings_cameras_hint), style = MaterialTheme.typography.bodySmall)
         if (confirmCameras) {

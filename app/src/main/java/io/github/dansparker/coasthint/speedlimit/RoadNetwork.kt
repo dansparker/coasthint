@@ -11,6 +11,8 @@ data class RoadWay(
     val maxspeedForward: Maxspeed? = null,
     val maxspeedBackward: Maxspeed? = null,
     val name: String? = null,
+    /** False on bridges and in tunnels, where the terrain height is not the road height. */
+    val onGround: Boolean = true,
 ) {
     fun maxspeed(forward: Boolean): Maxspeed? = if (forward) maxspeedForward else maxspeedBackward
 
@@ -46,6 +48,7 @@ data class RoadWay(
                 maxspeedForward = MaxspeedParser.parse(tags["maxspeed:forward"]) ?: maxspeed,
                 maxspeedBackward = MaxspeedParser.parse(tags["maxspeed:backward"]) ?: maxspeed,
                 name = tags["name"] ?: tags["ref"],
+                onGround = (tags["bridge"] ?: "no") == "no" && (tags["tunnel"] ?: "no") == "no",
             )
         }
     }

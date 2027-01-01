@@ -24,22 +24,24 @@ data class SpeedCameraSettings(val enabled: Boolean = false)
 
 /**
  * Decides when to warn about a speed camera ahead: once per camera, when it is closer than
- * [warnSeconds] of driving, but at least [minWarnDistanceM]. Pure Kotlin.
+ * [warnSeconds] of driving, but at least [minWarnDistanceM]. Cameras right beside an announced one
+ * (one per direction or lane) belong to the same warning. Pure Kotlin.
  */
 class SpeedCameraMonitor(
     var settings: SpeedCameraSettings = SpeedCameraSettings(),
     private val minWarnDistanceM: Double = 300.0,
     private val warnSeconds: Double = 15.0,
     private val minSpeedMps: Double = 5.0,
+    private val sameSiteM: Double = 60.0,
 ) {
-    private val warned = LinkedHashSet<Long>()
+    private val warned = ArrayDeque<LatLon>()
 
     fun update(camera: CameraAhead?, speedMps: Double): CameraAhead? {
         if (!settings.enabled || camera == null || speedMps < minSpeedMps) return null
-        if (camera.camera.id in warned) return null
+        if (warned.any { Geo.distanceM(it, camera.camera.position) <= sameSiteM }) return null
         if (camera.distanceM > max(minWarnDistanceM, speedMps * warnSeconds)) return null
-        warned += camera.camera.id
-        if (warned.size > MAX_REMEMBERED) warned.remove(warned.first())
+        warned.addLast(camera.camera.position)
+        if (warned.size > MAX_REMEMBERED) warned.removeFirst()
         return camera
     }
 

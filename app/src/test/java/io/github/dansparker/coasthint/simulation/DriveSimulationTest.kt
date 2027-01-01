@@ -43,7 +43,7 @@ import kotlin.math.sqrt
  * End-to-end drive over a real road (OSM data in `roads/ruggell-landstrasse.json`): a car at
  * 80 km/h approaches a 50 zone and then a right turn, with noisy 1 Hz GPS. Everything except
  * Android runs for real: speed filter, map matching, look-ahead, advisor, trip log. The simulated
- * driver lifts off the throttle one second after each cue and coasts at 0.6 m/s².
+ * driver lifts off the throttle one second after each cue and coasts at 0.35 m/s².
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DriveSimulationTest {
@@ -124,10 +124,10 @@ class DriveSimulationTest {
         var t = 0L
 
         while (s < turnM) {
-            // Physics in 100 ms steps: coast at 0.6 m/s² once the driver reacted, else hold speed.
+            // Physics in 100 ms steps: coast at 0.35 m/s² once the driver reacted, else hold speed.
             repeat(10) {
                 val coasting = t >= coastFromMillis && v > holdSpeed
-                if (coasting) v = max(holdSpeed, v - 0.6 * 0.1)
+                if (coasting) v = max(holdSpeed, v - 0.35 * 0.1)
                 val before = s
                 s += v * 0.1
                 if (before < limitChangeM && s >= limitChangeM) speedAtLimit = mpsToKmh(v)
@@ -158,6 +158,7 @@ class DriveSimulationTest {
 
             readings.getOrPut(if (s < limitChangeM - 30) 80 else if (s > limitChangeM + 30) 50 else 0) { mutableListOf() }
                 .add(info.current)
+            evaluation.cue?.let { monitor.onCue(t, driving.speedMps) }
             val warning = monitor.update(t, driving, (info.current as? Maxspeed.Limit)?.kmh)
             warning?.let { warnings += s to it }
             val cameraWarning = cameraMonitor.update(info.camera, driving.speedMps)
@@ -188,7 +189,7 @@ class DriveSimulationTest {
     private fun expectedTriggerM(fromKmh: Double, toKmh: Double): Double {
         val v1 = kmhToMps(fromKmh)
         val v2 = kmhToMps(toKmh)
-        return (v1 * v1 - v2 * v2) / (2 * 0.6) + v1 * 3.5 + 30.0
+        return (v1 * v1 - v2 * v2) / (2 * 0.35) + v1 * 3.5 + 30.0
     }
 
     @ParameterizedTest(name = "GPS noise seed {0}")
@@ -211,7 +212,7 @@ class DriveSimulationTest {
 
         // The cue fires where the formula says. Later by at most one GPS step (22 m at 80 km/h,
         // 14 m at 50 km/h); earlier or later by the measured-speed error, which shifts the trigger
-        // point by v/a + t_react ≈ 25–40 m per m/s (GPS speed noise here: 0.3 m/s, smoothed).
+        // point by v/a + t_react ≈ 45–70 m per m/s (GPS speed noise here: 0.3 m/s, smoothed).
         val trigger = expectedTriggerM(80.0, 50.0)
         assertTrue(limitCue.trueDistanceM in (trigger - 40)..(trigger + 15), "limit cue at ${limitCue.trueDistanceM} m, expected ≈ $trigger m")
         val turnTrigger = expectedTriggerM(50.0, 25.0)

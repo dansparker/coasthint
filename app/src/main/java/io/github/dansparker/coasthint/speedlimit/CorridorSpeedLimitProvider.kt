@@ -57,6 +57,7 @@ class CorridorSpeedLimitProvider(
             current = match.way.maxspeed(match.forward),
             ahead = lookAhead.lowerLimitOn(path, speedKmh),
             camera = lookAhead.camerasOn(path, net.cameras).firstOrNull(),
+            path = path,
         )
     }
 
@@ -64,7 +65,7 @@ class CorridorSpeedLimitProvider(
         if (fetchJob?.isActive == true || nowMillis < retryAtMillis) return
         if (!policy.shouldFetch(lastFetch, position, bearing, nowMillis)) return
         lastFetch = FetchRecord(position, bearing, nowMillis)
-        val request = CorridorRequest(position, OverpassQuery.corridor(position, bearing), corridorRadiusM)
+        val request = CorridorRequest(position, OverpassQuery.corridor(position, bearing), corridorRadiusM, OverpassQuery.farCorridor(position, bearing))
         _status.value = SpeedLimitStatus.Loading
         fetchJob = scope.launch {
             try {

@@ -32,6 +32,17 @@ class OverpassQueryTest {
     }
 
     @Test
+    fun `far corridor asks only for main roads`() {
+        val far = OverpassQuery.farCorridor(TestRoads.ORIGIN, bearingDeg = 0.0)
+        assertEquals(2_000.0, Geo.distanceM(TestRoads.ORIGIN, far.first()), 0.01)
+        assertEquals(5_000.0, Geo.distanceM(TestRoads.ORIGIN, far.last()), 0.01)
+        val query = OverpassQuery.build(listOf(TestRoads.ORIGIN), 250, far)
+        assertEquals(2, Regex("way\\(around:700,").findAll(query).count() + Regex("node\\(around:700,").findAll(query).count())
+        assertTrue("[highway~\"^(motorway|trunk|primary|secondary|tertiary)(_link)?$\"]" in query, query)
+        assertEquals(emptyList<LatLon>(), OverpassQuery.farCorridor(TestRoads.ORIGIN, bearingDeg = null))
+    }
+
+    @Test
     fun `parses ways, nodes and tags`() {
         val json = TestRoads.Builder()
             .node(1, 0.0, 0.0).node(2, 0.0, 100.0).node(3, 0.0, 200.0)

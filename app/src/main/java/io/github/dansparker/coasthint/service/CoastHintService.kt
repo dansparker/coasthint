@@ -39,6 +39,8 @@ import io.github.dansparker.coasthint.osmand.OsmAndStatus
 import io.github.dansparker.coasthint.output.CueOutputs
 import io.github.dansparker.coasthint.settings.AppSettings
 import io.github.dansparker.coasthint.settings.SettingsRepository
+import io.github.dansparker.coasthint.speedlimit.Geo
+import io.github.dansparker.coasthint.speedlimit.LatLon
 import io.github.dansparker.coasthint.speedlimit.Maxspeed
 import io.github.dansparker.coasthint.speedlimit.OverpassClient
 import io.github.dansparker.coasthint.speedlimit.CorridorSpeedLimitProvider
@@ -49,6 +51,9 @@ import io.github.dansparker.coasthint.speedlimit.SelectingLoader
 import io.github.dansparker.coasthint.speedlimit.SpeedCameraMonitor
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitStatus
 import io.github.dansparker.coasthint.speedlimit.SpeedLimitProvider
+import io.github.dansparker.coasthint.terrain.RoadGrade
+import io.github.dansparker.coasthint.terrain.TerrainTiles
+import io.github.dansparker.coasthint.terrain.decodePngTile
 import io.github.dansparker.coasthint.ui.describeEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -69,6 +74,7 @@ class CoastHintService : LifecycleService() {
     private lateinit var osmAnd: OsmAndConnection
     private lateinit var cueOutputs: CueOutputs
     private lateinit var speedLimits: SpeedLimitProvider
+    private lateinit var terrain: TerrainTiles
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var tripLogger: TripLogger
     private val advisor = CoastAdvisor()
@@ -102,6 +108,7 @@ class CoastHintService : LifecycleService() {
                 offline = OfflineLoader(offlineRoads),
             ),
         )
+        terrain = TerrainTiles(lifecycleScope, File(cacheDir, "terrain"), ::decodePngTile)
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW),
         )
@@ -228,9 +235,14 @@ class CoastHintService : LifecycleService() {
         val nav = osmAnd.navigation.value
             ?.takeIf { fix.elapsedMillis - it.receivedAtMillis <= NAV_MAX_AGE_MILLIS }
         val speedLimit = speedLimits.lookup(fix, mpsToKmh(driving.speedMps))
-        val evaluation = advisor.evaluate(driving, nav?.info, speedLimit.ahead)
+        val useSlope = settings.useSlope
+        if (useSlope) prefetchTerrain(fix)
+        val evaluation = advisor.evaluate(driving, nav?.info, speedLimit.ahead) { distanceM ->
+            if (useSlope) RoadGrade.average(speedLimit.path, distanceM, terrain) else null
+        }
         // No cues while measuring: the driver is already coasting on purpose.
         val cue = evaluation.cue?.takeIf { calibrationSamples == null }
+        if (cue != null) speedingMonitor.onCue(fix.elapsedMillis, driving.speedMps)
         val limitKmh = (speedLimit.current as? Maxspeed.Limit)?.kmh
         val warning = speedingMonitor.update(fix.elapsedMillis, driving, limitKmh)?.takeIf { calibrationSamples == null }
         val camera = cameraMonitor.update(speedLimit.camera, driving.speedMps)
@@ -274,6 +286,14 @@ class CoastHintService : LifecycleService() {
             ),
         )
         refreshNotification()
+    }
+
+    private fun prefetchTerrain(fix: PositionFix) {
+        val here = LatLon(fix.lat, fix.lon)
+        val ahead = fix.bearingDeg?.let { bearing ->
+            listOf(1_500.0, 3_000.0, TERRAIN_AHEAD_M).map { Geo.destination(here, bearing, it) }
+        }
+        terrain.prefetch(listOf(here) + ahead.orEmpty(), fix.elapsedMillis)
     }
 
     private fun startCalibration() {
@@ -367,6 +387,7 @@ class CoastHintService : LifecycleService() {
         private const val VOICE_LOG_SIZE = 10
         private const val DISTANCE_STEP_M = 10
         private const val GPS_CHECK_MILLIS = 5_000L
+        private const val TERRAIN_AHEAD_M = 5_000.0
         private const val GPS_REPORT_MILLIS = 30_000L
 
         fun tripDirectory(context: Context) = File(context.filesDir, "trips")

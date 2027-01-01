@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.dansparker.coasthint.core.CoastMeasurement
 import io.github.dansparker.coasthint.core.CoastMode
@@ -53,7 +54,8 @@ class SettingsRepositoryTest {
             slightTurnTargetKmh = 65.0,
             roundaboutTargetKmh = 35.0,
         ),
-        output = OutputSettings(sound = CueSound.SPEECH, vibration = true),
+        useSlope = false,
+        output = OutputSettings(sound = CueSound.SPEECH, vibration = true, limitPopup = false),
         speedWarning = SpeedWarningSettings(enabled = false, toleranceKmh = 10.0),
         speedCameras = SpeedCameraSettings(enabled = true),
         speedLimitSource = SpeedLimitSource.OFFLINE,
@@ -75,14 +77,29 @@ class SettingsRepositoryTest {
         val store = MemoryStore()
         store.edit {
             it[doublePreferencesKey("reaction_time_s")] = 2.0
+            it[doublePreferencesKey("decel_engine_braking")] = 0.6
             it[doublePreferencesKey("speed_warning_tolerance_kmh")] = 7.0
         }
         val repository = SettingsRepository(store)
         assertEquals(3.5, repository.settings.first().coast.reactionTimeS)
         assertEquals(5.0, repository.settings.first().speedWarning.toleranceKmh)
+        assertEquals(0.35, repository.settings.first().coast.engineBrakingDecelerationMps2)
         // From now on 7 is a deliberate choice.
         repository.update { it.copy(speedWarning = it.speedWarning.copy(toleranceKmh = 7.0)) }
         assertEquals(7.0, repository.settings.first().speedWarning.toleranceKmh)
+    }
+
+    @Test
+    fun `second change of defaults leaves earlier choices alone`() = runTest {
+        val store = MemoryStore()
+        store.edit {
+            it[intPreferencesKey("defaults_version")] = 2
+            it[doublePreferencesKey("decel_engine_braking")] = 0.6
+            it[doublePreferencesKey("speed_warning_tolerance_kmh")] = 7.0
+        }
+        val settings = SettingsRepository(store).settings.first()
+        assertEquals(0.35, settings.coast.engineBrakingDecelerationMps2)
+        assertEquals(7.0, settings.speedWarning.toleranceKmh)
     }
 
     @Test

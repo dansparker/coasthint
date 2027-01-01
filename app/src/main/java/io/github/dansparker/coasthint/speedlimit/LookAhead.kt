@@ -23,7 +23,7 @@ data class CameraAhead(val camera: SpeedCamera, val distanceM: Double)
  * speed cameras along it.
  */
 class LookAhead(
-    private val maxDistanceM: Double = 1_500.0,
+    private val maxDistanceM: Double = 2_500.0,
     private val maxTurnDeg: Double = 100.0,
     /** How much straighter a slip road must be than staying on the main road. */
     private val linkPenaltyDeg: Double = 45.0,
